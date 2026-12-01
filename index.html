@@ -139,6 +139,8 @@
 
     const ADMIN_PIN = '1912';
     const TOURNAMENT_GROUPS = ['A', 'B', 'C', 'D', 'E'];
+    const LOCAL_BACKUP_KEY = 'copa_centenario_cat_v1';
+    const VALID_PUBLIC_TABS = ['inicio', 'inscripcion', 'posiciones', 'fixture', 'fase-final', 'goleadores'];
 
     // =========================================================================
     // CONFIGURACIÓN DE BASE DE DATOS EN TIEMPO REAL (PARA VERCEL)
@@ -152,7 +154,6 @@
       appId: "1:948318036268:web:dbe1f783d844657ba6cc89"
     };
 
-    // Variables de entorno para almacenamiento compartido en tiempo real
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'torneo-temperley-1912';
     let db = null;
     let auth = null;
@@ -167,286 +168,285 @@
         // GRUPO A (3 equipos)
         {
           id: 't1', group: 'A', name: 'La Banda del Beranger', code: 'LBB',
-          primaryColor: '#009EE3', secondaryColor: '#FFFFFF', crestShape: 'classic', customCrestUrl: null,
+          primaryColor: '#009EE3', secondaryColor: '#FFFFFF', crestShape: 'classic', crestPattern: 'diagonal', customCrestUrl: null,
           players: [
-            { id: 'p1_1', name: 'Martín Fernández', photoUrl: null },
-            { id: 'p1_2', name: 'Lucas Gómez', photoUrl: null },
-            { id: 'p1_3', name: 'Nicolás Pereyra', photoUrl: null },
-            { id: 'p1_4', name: 'Facundo Sosa', photoUrl: null },
-            { id: 'p1_5', name: 'Matías Rojas', photoUrl: null },
-            { id: 'p1_6', name: 'Sebastián Díaz', photoUrl: null },
-            { id: 'p1_7', name: 'Juan Ignacio Ruiz', photoUrl: null },
-            { id: 'p1_8', name: 'Gonzalo Castro', photoUrl: null },
-            { id: 'p1_9', name: 'Ezequiel Acosta', photoUrl: null },
-            { id: 'p1_10', name: 'Diego Benítez', photoUrl: null },
-            { id: 'p1_11', name: 'Pablo Herrera', photoUrl: null },
-            { id: 'p1_12', name: 'Tomás Medina', photoUrl: null }
+            { id: 'p1_1', name: 'Martín Fernández', isMember: true, memberId: '10421', photoUrl: null },
+            { id: 'p1_2', name: 'Lucas Gómez', isMember: true, memberId: '11892', photoUrl: null },
+            { id: 'p1_3', name: 'Nicolás Pereyra', isMember: true, memberId: '12340', photoUrl: null },
+            { id: 'p1_4', name: 'Facundo Sosa', isMember: true, memberId: '14901', photoUrl: null },
+            { id: 'p1_5', name: 'Matías Rojas', isMember: true, memberId: '15022', photoUrl: null },
+            { id: 'p1_6', name: 'Sebastián Díaz', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p1_7', name: 'Juan Ignacio Ruiz', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p1_8', name: 'Gonzalo Castro', isMember: true, memberId: '16210', photoUrl: null },
+            { id: 'p1_9', name: 'Ezequiel Acosta', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p1_10', name: 'Diego Benítez', isMember: true, memberId: '17544', photoUrl: null },
+            { id: 'p1_11', name: 'Pablo Herrera', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p1_12', name: 'Tomás Medina', isMember: true, memberId: '18331', photoUrl: null }
           ]
         },
         {
           id: 't2', group: 'A', name: 'Gasoleros del Sur', code: 'GDS',
-          primaryColor: '#0F172A', secondaryColor: '#009EE3', crestShape: 'swiss', customCrestUrl: null,
+          primaryColor: '#0F172A', secondaryColor: '#009EE3', crestShape: 'swiss', crestPattern: 'diagonal', customCrestUrl: null,
           players: [
-            { id: 'p2_1', name: 'Rodrigo Silva', photoUrl: null },
-            { id: 'p2_2', name: 'Agustín Romero', photoUrl: null },
-            { id: 'p2_3', name: 'Maximiliano Torres', photoUrl: null },
-            { id: 'p2_4', name: 'Cristian Álvarez', photoUrl: null },
-            { id: 'p2_5', name: 'Leandro Suárez', photoUrl: null },
-            { id: 'p2_6', name: 'Federico Morales', photoUrl: null },
-            { id: 'p2_7', name: 'Ignacio Ortiz', photoUrl: null },
-            { id: 'p2_8', name: 'Ramiro Méndez', photoUrl: null },
-            { id: 'p2_9', name: 'Franco Giménez', photoUrl: null },
-            { id: 'p2_10', name: 'Hernán Quiroga', photoUrl: null },
-            { id: 'p2_11', name: 'Julián Cabrera', photoUrl: null },
-            { id: 'p2_12', name: 'Esteban Navarro', photoUrl: null }
+            { id: 'p2_1', name: 'Rodrigo Silva', isMember: true, memberId: '20112', photoUrl: null },
+            { id: 'p2_2', name: 'Agustín Romero', isMember: true, memberId: '20455', photoUrl: null },
+            { id: 'p2_3', name: 'Maximiliano Torres', isMember: true, memberId: '21987', photoUrl: null },
+            { id: 'p2_4', name: 'Cristian Álvarez', isMember: true, memberId: '22540', photoUrl: null },
+            { id: 'p2_5', name: 'Leandro Suárez', isMember: true, memberId: '23109', photoUrl: null },
+            { id: 'p2_6', name: 'Federico Morales', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p2_7', name: 'Ignacio Ortiz', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p2_8', name: 'Ramiro Méndez', isMember: true, memberId: '24890', photoUrl: null },
+            { id: 'p2_9', name: 'Franco Giménez', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p2_10', name: 'Hernán Quiroga', isMember: true, memberId: '25671', photoUrl: null },
+            { id: 'p2_11', name: 'Julián Cabrera', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p2_12', name: 'Esteban Navarro', isMember: true, memberId: '26302', photoUrl: null }
           ]
         },
         {
           id: 't3', group: 'A', name: 'Turdera Celeste FC', code: 'TUR',
-          primaryColor: '#0284C7', secondaryColor: '#E0F2FE', crestShape: 'modern', customCrestUrl: null,
+          primaryColor: '#0284C7', secondaryColor: '#E0F2FE', crestShape: 'modern', crestPattern: 'vertical', customCrestUrl: null,
           players: [
-            { id: 'p3_1', name: 'Carlos Domínguez', photoUrl: null },
-            { id: 'p3_2', name: 'Mariano Vega', photoUrl: null },
-            { id: 'p3_3', name: 'Santiago Molina', photoUrl: null },
-            { id: 'p3_4', name: 'Emiliano Paz', photoUrl: null },
-            { id: 'p3_5', name: 'Nahuel Ferreyra', photoUrl: null },
-            { id: 'p3_6', name: 'Gastón Roldán', photoUrl: null },
-            { id: 'p3_7', name: 'Brian Cáceres', photoUrl: null },
-            { id: 'p3_8', name: 'Kevin Villalba', photoUrl: null },
-            { id: 'p3_9', name: 'Alejo Ibarra', photoUrl: null },
-            { id: 'p3_10', name: 'Lautaro Ponce', photoUrl: null },
-            { id: 'p3_11', name: 'Damián Núñez', photoUrl: null },
-            { id: 'p3_12', name: 'Marcos Ledesma', photoUrl: null }
+            { id: 'p3_1', name: 'Carlos Domínguez', isMember: true, memberId: '30120', photoUrl: null },
+            { id: 'p3_2', name: 'Mariano Vega', isMember: true, memberId: '30488', photoUrl: null },
+            { id: 'p3_3', name: 'Santiago Molina', isMember: true, memberId: '31045', photoUrl: null },
+            { id: 'p3_4', name: 'Emiliano Paz', isMember: true, memberId: '31890', photoUrl: null },
+            { id: 'p3_5', name: 'Nahuel Ferreyra', isMember: true, memberId: '32411', photoUrl: null },
+            { id: 'p3_6', name: 'Gastón Roldán', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p3_7', name: 'Brian Cáceres', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p3_8', name: 'Kevin Villalba', isMember: true, memberId: '33509', photoUrl: null },
+            { id: 'p3_9', name: 'Alejo Ibarra', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p3_10', name: 'Lautaro Ponce', isMember: true, memberId: '34218', photoUrl: null },
+            { id: 'p3_11', name: 'Damián Núñez', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p3_12', name: 'Marcos Ledesma', isMember: true, memberId: '35102', photoUrl: null }
           ]
         },
 
         // GRUPO B (3 equipos)
         {
           id: 't4', group: 'B', name: 'Los de 9 de Julio', code: '9DJ',
-          primaryColor: '#1E293B', secondaryColor: '#FFFFFF', crestShape: 'pointed', customCrestUrl: null,
+          primaryColor: '#1E293B', secondaryColor: '#FFFFFF', crestShape: 'pointed', crestPattern: 'half', customCrestUrl: null,
           players: [
-            { id: 'p4_1', name: 'Gustavo Ramos', photoUrl: null },
-            { id: 'p4_2', name: 'Patricio Figueroa', photoUrl: null },
-            { id: 'p4_3', name: 'Walter Peralta', photoUrl: null },
-            { id: 'p4_4', name: 'Claudio Bustos', photoUrl: null },
-            { id: 'p4_5', name: 'Sergio Godoy', photoUrl: null },
-            { id: 'p4_6', name: 'Oscar Maldonado', photoUrl: null },
-            { id: 'p4_7', name: 'Daniel Coria', photoUrl: null },
-            { id: 'p4_8', name: 'Javier Blanco', photoUrl: null },
-            { id: 'p4_9', name: 'Andrés Salgado', photoUrl: null },
-            { id: 'p4_10', name: 'Gabriel Vera', photoUrl: null },
-            { id: 'p4_11', name: 'César Aguirre', photoUrl: null },
-            { id: 'p4_12', name: 'Raúl Escobar', photoUrl: null }
+            { id: 'p4_1', name: 'Gustavo Ramos', isMember: true, memberId: '40110', photoUrl: null },
+            { id: 'p4_2', name: 'Patricio Figueroa', isMember: true, memberId: '40522', photoUrl: null },
+            { id: 'p4_3', name: 'Walter Peralta', isMember: true, memberId: '41203', photoUrl: null },
+            { id: 'p4_4', name: 'Claudio Bustos', isMember: true, memberId: '41876', photoUrl: null },
+            { id: 'p4_5', name: 'Sergio Godoy', isMember: true, memberId: '42319', photoUrl: null },
+            { id: 'p4_6', name: 'Oscar Maldonado', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p4_7', name: 'Daniel Coria', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p4_8', name: 'Javier Blanco', isMember: true, memberId: '43105', photoUrl: null },
+            { id: 'p4_9', name: 'Andrés Salgado', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p4_10', name: 'Gabriel Vera', isMember: true, memberId: '44098', photoUrl: null },
+            { id: 'p4_11', name: 'César Aguirre', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p4_12', name: 'Raúl Escobar', isMember: true, memberId: '45210', photoUrl: null }
           ]
         },
         {
           id: 't5', group: 'B', name: 'Filial Villa Galicia', code: 'FVG',
-          primaryColor: '#009EE3', secondaryColor: '#0F172A', crestShape: 'classic', customCrestUrl: null,
+          primaryColor: '#009EE3', secondaryColor: '#0F172A', crestShape: 'classic', crestPattern: 'horizontal', customCrestUrl: null,
           players: [
-            { id: 'p5_1', name: 'Matías Del Río', photoUrl: null },
-            { id: 'p5_2', name: 'Joaquín Cardozo', photoUrl: null },
-            { id: 'p5_3', name: 'Luciano Franco', photoUrl: null },
-            { id: 'p5_4', name: 'Bruno Paredes', photoUrl: null },
-            { id: 'p5_5', name: 'Alan Miranda', photoUrl: null },
-            { id: 'p5_6', name: 'Iván Juárez', photoUrl: null },
-            { id: 'p5_7', name: 'Enzo Carrizo', photoUrl: null },
-            { id: 'p5_8', name: 'Tobías Ayala', photoUrl: null },
-            { id: 'p5_9', name: 'Bautista Luna', photoUrl: null },
-            { id: 'p5_10', name: 'Valentín Bravo', photoUrl: null },
-            { id: 'p5_11', name: 'Mateo Barrientos', photoUrl: null },
-            { id: 'p5_12', name: 'Thiago Gallardo', photoUrl: null }
+            { id: 'p5_1', name: 'Matías Del Río', isMember: true, memberId: '50101', photoUrl: null },
+            { id: 'p5_2', name: 'Joaquín Cardozo', isMember: true, memberId: '50442', photoUrl: null },
+            { id: 'p5_3', name: 'Luciano Franco', isMember: true, memberId: '50983', photoUrl: null },
+            { id: 'p5_4', name: 'Bruno Paredes', isMember: true, memberId: '51320', photoUrl: null },
+            { id: 'p5_5', name: 'Alan Miranda', isMember: true, memberId: '51874', photoUrl: null },
+            { id: 'p5_6', name: 'Iván Juárez', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p5_7', name: 'Enzo Carrizo', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p5_8', name: 'Tobías Ayala', isMember: true, memberId: '52410', photoUrl: null },
+            { id: 'p5_9', name: 'Bautista Luna', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p5_10', name: 'Valentín Bravo', isMember: true, memberId: '53119', photoUrl: null },
+            { id: 'p5_11', name: 'Mateo Barrientos', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p5_12', name: 'Thiago Gallardo', isMember: true, memberId: '54008', photoUrl: null }
           ]
         },
         {
           id: 't6', group: 'B', name: 'San José Gasolero', code: 'SJG',
-          primaryColor: '#0369A1', secondaryColor: '#FFFFFF', crestShape: 'swiss', customCrestUrl: null,
+          primaryColor: '#0369A1', secondaryColor: '#FFFFFF', crestShape: 'swiss', crestPattern: 'diagonal', customCrestUrl: null,
           players: [
-            { id: 'p6_1', name: 'Héctor Soria', photoUrl: null },
-            { id: 'p6_2', name: 'Néstor Palavecino', photoUrl: null },
-            { id: 'p6_3', name: 'Ariel Ocampo', photoUrl: null },
-            { id: 'p6_4', name: 'Darío Toledo', photoUrl: null },
-            { id: 'p6_5', name: 'Fabio Cáceres', photoUrl: null },
-            { id: 'p6_6', name: 'Leonardo Barrios', photoUrl: null },
-            { id: 'p6_7', name: 'Marcelo Quiroz', photoUrl: null },
-            { id: 'p6_8', name: 'Ricardo Alarcón', photoUrl: null },
-            { id: 'p6_9', name: 'Jorge Guzmán', photoUrl: null },
-            { id: 'p6_10', name: 'Eduardo Mansilla', photoUrl: null },
-            { id: 'p6_11', name: 'Alberto Vallejos', photoUrl: null },
-            { id: 'p6_12', name: 'Rubén Campos', photoUrl: null }
+            { id: 'p6_1', name: 'Héctor Soria', isMember: true, memberId: '60115', photoUrl: null },
+            { id: 'p6_2', name: 'Néstor Palavecino', isMember: true, memberId: '60540', photoUrl: null },
+            { id: 'p6_3', name: 'Ariel Ocampo', isMember: true, memberId: '61022', photoUrl: null },
+            { id: 'p6_4', name: 'Darío Toledo', isMember: true, memberId: '61489', photoUrl: null },
+            { id: 'p6_5', name: 'Fabio Cáceres', isMember: true, memberId: '61930', photoUrl: null },
+            { id: 'p6_6', name: 'Leonardo Barrios', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p6_7', name: 'Marcelo Quiroz', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p6_8', name: 'Ricardo Alarcón', isMember: true, memberId: '62511', photoUrl: null },
+            { id: 'p6_9', name: 'Jorge Guzmán', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p6_10', name: 'Eduardo Mansilla', isMember: true, memberId: '63204', photoUrl: null },
+            { id: 'p6_11', name: 'Alberto Vallejos', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p6_12', name: 'Rubén Campos', isMember: true, memberId: '64188', photoUrl: null }
           ]
         },
 
         // GRUPO C (3 equipos)
         {
           id: 't7', group: 'C', name: '1912 Fundadores', code: '1912',
-          primaryColor: '#0F172A', secondaryColor: '#38BDF8', crestShape: 'modern', customCrestUrl: null,
+          primaryColor: '#0F172A', secondaryColor: '#38BDF8', crestShape: 'modern', crestPattern: 'diagonal', customCrestUrl: null,
           players: [
-            { id: 'p7_1', name: 'Germán Tapia', photoUrl: null },
-            { id: 'p7_2', name: 'Emanuel Lucero', photoUrl: null },
-            { id: 'p7_3', name: 'Jonathan Ríos', photoUrl: null },
-            { id: 'p7_4', name: 'Cristian Zeballos', photoUrl: null },
-            { id: 'p7_5', name: 'Guillermo Vargas', photoUrl: null },
-            { id: 'p7_6', name: 'Adrián Córdoba', photoUrl: null },
-            { id: 'p7_7', name: 'Mauro Brizuela', photoUrl: null },
-            { id: 'p7_8', name: 'Víctor Salvatierra', photoUrl: null },
-            { id: 'p7_9', name: 'Fernando Galván', photoUrl: null },
-            { id: 'p7_10', name: 'Hugo Maidana', photoUrl: null },
-            { id: 'p7_11', name: 'Luis Reynoso', photoUrl: null },
-            { id: 'p7_12', name: 'Roberto Funes', photoUrl: null }
+            { id: 'p7_1', name: 'Germán Tapia', isMember: true, memberId: '70112', photoUrl: null },
+            { id: 'p7_2', name: 'Emanuel Lucero', isMember: true, memberId: '70450', photoUrl: null },
+            { id: 'p7_3', name: 'Jonathan Ríos', isMember: true, memberId: '70911', photoUrl: null },
+            { id: 'p7_4', name: 'Cristian Zeballos', isMember: true, memberId: '71388', photoUrl: null },
+            { id: 'p7_5', name: 'Guillermo Vargas', isMember: true, memberId: '71845', photoUrl: null },
+            { id: 'p7_6', name: 'Adrián Córdoba', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p7_7', name: 'Mauro Brizuela', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p7_8', name: 'Víctor Salvatierra', isMember: true, memberId: '72419', photoUrl: null },
+            { id: 'p7_9', name: 'Fernando Galván', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p7_10', name: 'Hugo Maidana', isMember: true, memberId: '73092', photoUrl: null },
+            { id: 'p7_11', name: 'Luis Reynoso', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p7_12', name: 'Roberto Funes', isMember: true, memberId: '74105', photoUrl: null }
           ]
         },
         {
           id: 't8', group: 'C', name: 'Deportivo Pasco', code: 'PAS',
-          primaryColor: '#0EA5E9', secondaryColor: '#FFFFFF', crestShape: 'pointed', customCrestUrl: null,
+          primaryColor: '#0EA5E9', secondaryColor: '#FFFFFF', crestShape: 'pointed', crestPattern: 'vertical', customCrestUrl: null,
           players: [
-            { id: 'p8_1', name: 'Alexis Lescano', photoUrl: null },
-            { id: 'p8_2', name: 'Ulises Santillán', photoUrl: null },
-            { id: 'p8_3', name: 'Camilo Segovia', photoUrl: null },
-            { id: 'p8_4', name: 'Renzo Duarte', photoUrl: null },
-            { id: 'p8_5', name: 'Elías Montenegro', photoUrl: null },
-            { id: 'p8_6', name: 'Simón Pacheco', photoUrl: null },
-            { id: 'p8_7', name: 'Rafael Ávila', photoUrl: null },
-            { id: 'p8_8', name: 'Jeremías Zárate', photoUrl: null },
-            { id: 'p8_9', name: 'Axel Coronel', photoUrl: null },
-            { id: 'p8_10', name: 'Dylan Espinoza', photoUrl: null },
-            { id: 'p8_11', name: 'Santino Nieva', photoUrl: null },
-            { id: 'p8_12', name: 'Benjamín Aranda', photoUrl: null }
+            { id: 'p8_1', name: 'Alexis Lescano', isMember: true, memberId: '80114', photoUrl: null },
+            { id: 'p8_2', name: 'Ulises Santillán', isMember: true, memberId: '80529', photoUrl: null },
+            { id: 'p8_3', name: 'Camilo Segovia', isMember: true, memberId: '81040', photoUrl: null },
+            { id: 'p8_4', name: 'Renzo Duarte', isMember: true, memberId: '81582', photoUrl: null },
+            { id: 'p8_5', name: 'Elías Montenegro', isMember: true, memberId: '82091', photoUrl: null },
+            { id: 'p8_6', name: 'Simón Pacheco', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p8_7', name: 'Rafael Ávila', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p8_8', name: 'Jeremías Zárate', isMember: true, memberId: '82640', photoUrl: null },
+            { id: 'p8_9', name: 'Axel Coronel', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p8_10', name: 'Dylan Espinoza', isMember: true, memberId: '83315', photoUrl: null },
+            { id: 'p8_11', name: 'Santino Nieva', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p8_12', name: 'Benjamín Aranda', isMember: true, memberId: '84122', photoUrl: null }
           ]
         },
         {
           id: 't9', group: 'C', name: 'La Guardia Celeste', code: 'LGC',
-          primaryColor: '#009EE3', secondaryColor: '#FFFFFF', crestShape: 'swiss', customCrestUrl: null,
+          primaryColor: '#009EE3', secondaryColor: '#FFFFFF', crestShape: 'swiss', crestPattern: 'half', customCrestUrl: null,
           players: [
-            { id: 'p9_1', name: 'Juan Cruz Marini', photoUrl: null },
-            { id: 'p9_2', name: 'Francisco Rosales', photoUrl: null },
-            { id: 'p9_3', name: 'Pedro Ojeda', photoUrl: null },
-            { id: 'p9_4', name: 'Manuel Velázquez', photoUrl: null },
-            { id: 'p9_5', name: 'Nicolás Bustamante', photoUrl: null },
-            { id: 'p9_6', name: 'Lucas Heredia', photoUrl: null },
-            { id: 'p9_7', name: 'Marcos Britos', photoUrl: null },
-            { id: 'p9_8', name: 'Diego Luján', photoUrl: null },
-            { id: 'p9_9', name: 'Gonzalo Chamorro', photoUrl: null },
-            { id: 'p9_10', name: 'Sebastián Monzón', photoUrl: null },
-            { id: 'p9_11', name: 'Martín Cejas', photoUrl: null },
-            { id: 'p9_12', name: 'Facundo Ibáñez', photoUrl: null }
+            { id: 'p9_1', name: 'Juan Cruz Marini', isMember: true, memberId: '90108', photoUrl: null },
+            { id: 'p9_2', name: 'Francisco Rosales', isMember: true, memberId: '90495', photoUrl: null },
+            { id: 'p9_3', name: 'Pedro Ojeda', isMember: true, memberId: '90980', photoUrl: null },
+            { id: 'p9_4', name: 'Manuel Velázquez', isMember: true, memberId: '91412', photoUrl: null },
+            { id: 'p9_5', name: 'Nicolás Bustamante', isMember: true, memberId: '91904', photoUrl: null },
+            { id: 'p9_6', name: 'Lucas Heredia', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p9_7', name: 'Marcos Britos', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p9_8', name: 'Diego Luján', isMember: true, memberId: '92530', photoUrl: null },
+            { id: 'p9_9', name: 'Gonzalo Chamorro', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p9_10', name: 'Sebastián Monzón', isMember: true, memberId: '93188', photoUrl: null },
+            { id: 'p9_11', name: 'Martín Cejas', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p9_12', name: 'Facundo Ibáñez', isMember: true, memberId: '94021', photoUrl: null }
           ]
         },
 
         // GRUPO D (3 equipos)
         {
           id: 't10', group: 'D', name: 'Peña Lomas Norte', code: 'PLN',
-          primaryColor: '#1E293B', secondaryColor: '#009EE3', crestShape: 'classic', customCrestUrl: null,
+          primaryColor: '#1E293B', secondaryColor: '#009EE3', crestShape: 'classic', crestPattern: 'diagonal', customCrestUrl: null,
           players: [
-            { id: 'p10_1', name: 'Gabriel Pizarro', photoUrl: null },
-            { id: 'p10_2', name: 'Oscar Tevez', photoUrl: null },
-            { id: 'p10_3', name: 'Daniel Verón', photoUrl: null },
-            { id: 'p10_4', name: 'Javier Solís', photoUrl: null },
-            { id: 'p10_5', name: 'Sergio Agüero', photoUrl: null },
-            { id: 'p10_6', name: 'Claudio Garrido', photoUrl: null },
-            { id: 'p10_7', name: 'Walter Moya', photoUrl: null },
-            { id: 'p10_8', name: 'Gustavo Oliva', photoUrl: null },
-            { id: 'p10_9', name: 'Patricio Cuevas', photoUrl: null },
-            { id: 'p10_10', name: 'Andrés Saavedra', photoUrl: null },
-            { id: 'p10_11', name: 'César Riquelme', photoUrl: null },
-            { id: 'p10_12', name: 'Raúl Albornoz', photoUrl: null }
+            { id: 'p10_1', name: 'Gabriel Pizarro', isMember: true, memberId: '10110', photoUrl: null },
+            { id: 'p10_2', name: 'Oscar Tevez', isMember: true, memberId: '10540', photoUrl: null },
+            { id: 'p10_3', name: 'Daniel Verón', isMember: true, memberId: '11092', photoUrl: null },
+            { id: 'p10_4', name: 'Javier Solís', isMember: true, memberId: '11580', photoUrl: null },
+            { id: 'p10_5', name: 'Sergio Agüero', isMember: true, memberId: '12044', photoUrl: null },
+            { id: 'p10_6', name: 'Claudio Garrido', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p10_7', name: 'Walter Moya', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p10_8', name: 'Gustavo Oliva', isMember: true, memberId: '12670', photoUrl: null },
+            { id: 'p10_9', name: 'Patricio Cuevas', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p10_10', name: 'Andrés Saavedra', isMember: true, memberId: '13290', photoUrl: null },
+            { id: 'p10_11', name: 'César Riquelme', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p10_12', name: 'Raúl Albornoz', isMember: true, memberId: '14102', photoUrl: null }
           ]
         },
         {
           id: 't11', group: 'D', name: 'Ateneo Gasolero', code: 'ATG',
-          primaryColor: '#0284C7', secondaryColor: '#FFFFFF', crestShape: 'pointed', customCrestUrl: null,
+          primaryColor: '#0284C7', secondaryColor: '#FFFFFF', crestShape: 'pointed', crestPattern: 'horizontal', customCrestUrl: null,
           players: [
-            { id: 'p11_1', name: 'Tomás Bellini', photoUrl: null },
-            { id: 'p11_2', name: 'Agustín Ferreiro', photoUrl: null },
-            { id: 'p11_3', name: 'Ramiro Lemos', photoUrl: null },
-            { id: 'p11_4', name: 'Ignacio Varela', photoUrl: null },
-            { id: 'p11_5', name: 'Federico Calvo', photoUrl: null },
-            { id: 'p11_6', name: 'Leandro Prado', photoUrl: null },
-            { id: 'p11_7', name: 'Hernán Quintana', photoUrl: null },
-            { id: 'p11_8', name: 'Franco Serrano', photoUrl: null },
-            { id: 'p11_9', name: 'Julián Maciel', photoUrl: null },
-            { id: 'p11_10', name: 'Esteban Zamora', photoUrl: null },
-            { id: 'p11_11', name: 'Rodrigo Salto', photoUrl: null },
-            { id: 'p11_12', name: 'Maximiliano Yáñez', photoUrl: null }
+            { id: 'p11_1', name: 'Tomás Bellini', isMember: true, memberId: '15120', photoUrl: null },
+            { id: 'p11_2', name: 'Agustín Ferreiro', isMember: true, memberId: '15580', photoUrl: null },
+            { id: 'p11_3', name: 'Ramiro Lemos', isMember: true, memberId: '16044', photoUrl: null },
+            { id: 'p11_4', name: 'Ignacio Varela', isMember: true, memberId: '16490', photoUrl: null },
+            { id: 'p11_5', name: 'Federico Calvo', isMember: true, memberId: '16982', photoUrl: null },
+            { id: 'p11_6', name: 'Leandro Prado', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p11_7', name: 'Hernán Quintana', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p11_8', name: 'Franco Serrano', isMember: true, memberId: '17430', photoUrl: null },
+            { id: 'p11_9', name: 'Julián Maciel', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p11_10', name: 'Esteban Zamora', isMember: true, memberId: '18015', photoUrl: null },
+            { id: 'p11_11', name: 'Rodrigo Salto', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p11_12', name: 'Maximiliano Yáñez', isMember: true, memberId: '18890', photoUrl: null }
           ]
         },
         {
           id: 't12', group: 'D', name: 'Social Dorrego', code: 'DOR',
-          primaryColor: '#0F172A', secondaryColor: '#FFFFFF', crestShape: 'modern', customCrestUrl: null,
+          primaryColor: '#0F172A', secondaryColor: '#FFFFFF', crestShape: 'modern', crestPattern: 'vertical', customCrestUrl: null,
           players: [
-            { id: 'p12_1', name: 'Alejo Argañaraz', photoUrl: null },
-            { id: 'p12_2', name: 'Kevin Lazarte', photoUrl: null },
-            { id: 'p12_3', name: 'Brian Quiñónez', photoUrl: null },
-            { id: 'p12_4', name: 'Gastón Robles', photoUrl: null },
-            { id: 'p12_5', name: 'Nahuel Valle', photoUrl: null },
-            { id: 'p12_6', name: 'Emiliano Cárdenas', photoUrl: null },
-            { id: 'p12_7', name: 'Santiago Mendieta', photoUrl: null },
-            { id: 'p12_8', name: 'Mariano Cisneros', photoUrl: null },
-            { id: 'p12_9', name: 'Carlos Villagra', photoUrl: null },
-            { id: 'p12_10', name: 'Lautaro Sosa', photoUrl: null },
-            { id: 'p12_11', name: 'Damián Farías', photoUrl: null },
-            { id: 'p12_12', name: 'Marcos Bazán', photoUrl: null }
+            { id: 'p12_1', name: 'Alejo Argañaraz', isMember: true, memberId: '19110', photoUrl: null },
+            { id: 'p12_2', name: 'Kevin Lazarte', isMember: true, memberId: '19540', photoUrl: null },
+            { id: 'p12_3', name: 'Brian Quiñónez', isMember: true, memberId: '20088', photoUrl: null },
+            { id: 'p12_4', name: 'Gastón Robles', isMember: true, memberId: '20512', photoUrl: null },
+            { id: 'p12_5', name: 'Nahuel Valle', isMember: true, memberId: '21045', photoUrl: null },
+            { id: 'p12_6', name: 'Emiliano Cárdenas', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p12_7', name: 'Santiago Mendieta', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p12_8', name: 'Mariano Cisneros', isMember: true, memberId: '21690', photoUrl: null },
+            { id: 'p12_9', name: 'Carlos Villagra', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p12_10', name: 'Lautaro Sosa', isMember: true, memberId: '22310', photoUrl: null },
+            { id: 'p12_11', name: 'Damián Farías', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p12_12', name: 'Marcos Bazán', isMember: true, memberId: '23104', photoUrl: null }
           ]
         },
 
         // GRUPO E (3 equipos)
         {
           id: 't13', group: 'E', name: 'Mística Celeste', code: 'MIS',
-          primaryColor: '#009EE3', secondaryColor: '#0F172A', crestShape: 'modern', customCrestUrl: null,
+          primaryColor: '#009EE3', secondaryColor: '#0F172A', crestShape: 'modern', crestPattern: 'diagonal', customCrestUrl: null,
           players: [
-            { id: 'p13_1', name: 'Joaquín Bustos', photoUrl: null },
-            { id: 'p13_2', name: 'Luciano Chávez', photoUrl: null },
-            { id: 'p13_3', name: 'Bruno Moyano', photoUrl: null },
-            { id: 'p13_4', name: 'Alan Figueroa', photoUrl: null },
-            { id: 'p13_5', name: 'Iván Godoy', photoUrl: null },
-            { id: 'p13_6', name: 'Enzo Coronel', photoUrl: null },
-            { id: 'p13_7', name: 'Tobías Peralta', photoUrl: null },
-            { id: 'p13_8', name: 'Bautista Roldán', photoUrl: null },
-            { id: 'p13_9', name: 'Valentín Aguirre', photoUrl: null },
-            { id: 'p13_10', name: 'Mateo Vera', photoUrl: null },
-            { id: 'p13_11', name: 'Thiago Blanco', photoUrl: null },
-            { id: 'p13_12', name: 'Matías Coria', photoUrl: null }
+            { id: 'p13_1', name: 'Joaquín Bustos', isMember: true, memberId: '24110', photoUrl: null },
+            { id: 'p13_2', name: 'Luciano Chávez', isMember: true, memberId: '24590', photoUrl: null },
+            { id: 'p13_3', name: 'Bruno Moyano', isMember: true, memberId: '25044', photoUrl: null },
+            { id: 'p13_4', name: 'Alan Figueroa', isMember: true, memberId: '25512', photoUrl: null },
+            { id: 'p13_5', name: 'Iván Godoy', isMember: true, memberId: '26088', photoUrl: null },
+            { id: 'p13_6', name: 'Enzo Coronel', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p13_7', name: 'Tobías Peralta', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p13_8', name: 'Bautista Roldán', isMember: true, memberId: '26640', photoUrl: null },
+            { id: 'p13_9', name: 'Valentín Aguirre', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p13_10', name: 'Mateo Vera', isMember: true, memberId: '27290', photoUrl: null },
+            { id: 'p13_11', name: 'Thiago Blanco', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p13_12', name: 'Matías Coria', isMember: true, memberId: '28115', photoUrl: null }
           ]
         },
         {
           id: 't14', group: 'E', name: 'La Gloriosa Sur', code: 'LGS',
-          primaryColor: '#0369A1', secondaryColor: '#E0F2FE', crestShape: 'classic', customCrestUrl: null,
+          primaryColor: '#0369A1', secondaryColor: '#E0F2FE', crestShape: 'classic', crestPattern: 'half', customCrestUrl: null,
           players: [
-            { id: 'p14_1', name: 'Darío Giménez', photoUrl: null },
-            { id: 'p14_2', name: 'Ariel Cabrera', photoUrl: null },
-            { id: 'p14_3', name: 'Néstor Navarro', photoUrl: null },
-            { id: 'p14_4', name: 'Héctor Molina', photoUrl: null },
-            { id: 'p14_5', name: 'Fabio Paz', photoUrl: null },
-            { id: 'p14_6', name: 'Leonardo Ibarra', photoUrl: null },
-            { id: 'p14_7', name: 'Marcelo Ponce', photoUrl: null },
-            { id: 'p14_8', name: 'Ricardo Núñez', photoUrl: null },
-            { id: 'p14_9', name: 'Jorge Ledesma', photoUrl: null },
-            { id: 'p14_10', name: 'Eduardo Ramos', photoUrl: null },
-            { id: 'p14_11', name: 'Alberto Escobar', photoUrl: null },
-            { id: 'p14_12', name: 'Rubén Salgado', photoUrl: null }
+            { id: 'p14_1', name: 'Darío Giménez', isMember: true, memberId: '29104', photoUrl: null },
+            { id: 'p14_2', name: 'Ariel Cabrera', isMember: true, memberId: '29580', photoUrl: null },
+            { id: 'p14_3', name: 'Néstor Navarro', isMember: true, memberId: '30092', photoUrl: null },
+            { id: 'p14_4', name: 'Héctor Molina', isMember: true, memberId: '30544', photoUrl: null },
+            { id: 'p14_5', name: 'Fabio Paz', isMember: true, memberId: '31018', photoUrl: null },
+            { id: 'p14_6', name: 'Leonardo Ibarra', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p14_7', name: 'Marcelo Ponce', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p14_8', name: 'Ricardo Núñez', isMember: true, memberId: '31670', photoUrl: null },
+            { id: 'p14_9', name: 'Jorge Ledesma', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p14_10', name: 'Eduardo Ramos', isMember: true, memberId: '32210', photoUrl: null },
+            { id: 'p14_11', name: 'Alberto Escobar', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p14_12', name: 'Rubén Salgado', isMember: true, memberId: '33045', photoUrl: null }
           ]
         },
         {
           id: 't15', group: 'E', name: 'Veteranos del Club', code: 'VET',
-          primaryColor: '#0F172A', secondaryColor: '#009EE3', crestShape: 'swiss', customCrestUrl: null,
+          primaryColor: '#0F172A', secondaryColor: '#009EE3', crestShape: 'swiss', crestPattern: 'diagonal', customCrestUrl: null,
           players: [
-            { id: 'p15_1', name: 'Guillermo Franco', photoUrl: null },
-            { id: 'p15_2', name: 'Adrián Paredes', photoUrl: null },
-            { id: 'p15_3', name: 'Mauro Miranda', photoUrl: null },
-            { id: 'p15_4', name: 'Víctor Juárez', photoUrl: null },
-            { id: 'p15_5', name: 'Fernando Carrizo', photoUrl: null },
-            { id: 'p15_6', name: 'Hugo Ayala', photoUrl: null },
-            { id: 'p15_7', name: 'Luis Luna', photoUrl: null },
-            { id: 'p15_8', name: 'Roberto Bravo', photoUrl: null },
-            { id: 'p15_9', name: 'Germán Barrientos', photoUrl: null },
-            { id: 'p15_10', name: 'Emanuel Gallardo', photoUrl: null },
-            { id: 'p15_11', name: 'Jonathan Soria', photoUrl: null },
-            { id: 'p15_12', name: 'Cristian Ocampo', photoUrl: null }
+            { id: 'p15_1', name: 'Guillermo Franco', isMember: true, memberId: '34112', photoUrl: null },
+            { id: 'p15_2', name: 'Adrián Paredes', isMember: true, memberId: '34580', photoUrl: null },
+            { id: 'p15_3', name: 'Mauro Miranda', isMember: true, memberId: '35090', photoUrl: null },
+            { id: 'p15_4', name: 'Víctor Juárez', isMember: true, memberId: '35544', photoUrl: null },
+            { id: 'p15_5', name: 'Fernando Carrizo', isMember: true, memberId: '36012', photoUrl: null },
+            { id: 'p15_6', name: 'Hugo Ayala', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p15_7', name: 'Luis Luna', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p15_8', name: 'Roberto Bravo', isMember: true, memberId: '36688', photoUrl: null },
+            { id: 'p15_9', name: 'Germán Barrientos', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p15_10', name: 'Emanuel Gallardo', isMember: true, memberId: '37240', photoUrl: null },
+            { id: 'p15_11', name: 'Jonathan Soria', isMember: false, memberId: '', photoUrl: null },
+            { id: 'p15_12', name: 'Cristian Ocampo', isMember: true, memberId: '38019', photoUrl: null }
           ]
         }
       ];
 
       // Fixture de Fase de Grupos en limpio (se carga manualmente desde Admin -> Armar Fixture)
-      // Se mantienen solo los 7 cruces estructurales de Fase Final (Domingo)
       const matches = [
         { id: 'qf1', stage: 'QF', label: 'Cuartos 1', seedHome: '1° Grupo A', seedAway: '3° Mejor Segundo', day: 'Domingo', time: '10:00', pitch: 'Cancha 1', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [] },
         { id: 'qf2', stage: 'QF', label: 'Cuartos 2', seedHome: '1° Grupo B', seedAway: '2° Mejor Segundo', day: 'Domingo', time: '10:00', pitch: 'Cancha 2', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [] },
@@ -463,6 +463,8 @@
         teams,
         matches,
         customHeaderCrestUrl: null,
+        registrationOpen: true,
+        transferAlias: 'COPA.CENTENARIO.CAT',
         imageSettings: {
           headerCrestSize: 58,
           teamCrestScale: 100,
@@ -471,40 +473,41 @@
       };
     }
 
+    function loadLocalBackup() {
+      try {
+        const raw = localStorage.getItem(LOCAL_BACKUP_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.teams) && Array.isArray(parsed.matches)) {
+          return parsed;
+        }
+      } catch (e) {
+        console.warn('No se pudo leer respaldo local:', e);
+      }
+      return null;
+    }
+
+    function saveLocalBackup() {
+      try {
+        localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(tournamentData));
+      } catch (e) {
+        console.warn('No se pudo guardar respaldo local:', e);
+      }
+    }
+
     // -------------------------------------------------------------------
     // 2. ESTADO GLOBAL Y SINCRONIZACIÓN EN TIEMPO REAL
     // -------------------------------------------------------------------
-    const VALID_PUBLIC_TABS = ['posiciones', 'fixture', 'fase-final', 'goleadores'];
+    let tournamentData = loadLocalBackup() || createInitialData();
 
-    function getInitialTabFromUrl() {
-      const hash = window.location.hash.replace('#', '').toLowerCase();
-      const params = new URLSearchParams(window.location.search);
-      const paramTab = (params.get('tab') || '').toLowerCase();
-      const candidate = hash || paramTab;
-      if (VALID_PUBLIC_TABS.includes(candidate)) {
-        return candidate;
-      }
-      return 'posiciones';
+    function getInitialTabFromHash() {
+      const h = window.location.hash.replace('#', '').toLowerCase();
+      if (VALID_PUBLIC_TABS.includes(h)) return h;
+      return 'inicio';
     }
-
-    function navigateToTab(tabId, event = null) {
-      if (event) {
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) {
-          return;
-        }
-        event.preventDefault();
-      }
-      uiState.activeTab = tabId;
-      if (window.location.hash !== `#${tabId}`) {
-        history.pushState(null, '', `#${tabId}`);
-      }
-      renderApp();
-    }
-
-    let tournamentData = createInitialData();
 
     let uiState = {
-      activeTab: getInitialTabFromUrl(),
+      activeTab: getInitialTabFromHash(),
       cloudStatus: 'connecting',
       fixtureDay: 'ALL',
       fixtureGroup: 'ALL',
@@ -516,15 +519,36 @@
       adminMatchFilter: 'ALL',
       adminSelectedTeamId: 't1',
       pendingNewPlayerPhoto: null,
+      adminNewPlayerIsMember: false,
+      adminNewPlayerMemberId: '',
       goalModalMatchId: null,
       goalModalSide: null,
+      // Estado del constructor manual de fixture
       newMatchGroup: 'A',
       newMatchHomeId: 't1',
       newMatchAwayId: 't2',
       newMatchDay: 'Sábado',
       newMatchTime: '09:00',
       newMatchPitch: 'Cancha 1',
-      adminFixtureFilterGroup: 'ALL'
+      adminFixtureFilterGroup: 'ALL',
+      // Estado del formulario de inscripción interno
+      regTeamName: '',
+      regTeamCode: '',
+      regPrimaryColor: '#009EE3',
+      regSecondaryColor: '#FFFFFF',
+      regCrestShape: 'classic',
+      regCrestPattern: 'diagonal',
+      regCustomCrestUrl: null,
+      regDelegateName: '',
+      regDelegatePhone: '',
+      regDelegateMemberId: '',
+      regPlayers: [],
+      regPendingPlayerName: '',
+      regPendingPlayerIsMember: false,
+      regPendingPlayerMemberId: '',
+      regPendingPlayerPhoto: null,
+      regReceiptUrl: null,
+      regLastRegisteredTeam: null
     };
 
     let cropState = {
@@ -558,7 +582,8 @@
       return doc(db, 'artifacts', appId, 'public', 'data', 'teams', teamId);
     }
 
-    async function saveTournamentData({ saveMain = true, teamId = null, saveAllTeams = false } = {}) {
+    async function saveTournamentData({ saveMain = true, teamId = null, saveAllTeams = false, deletedTeamId = null } = {}) {
+      saveLocalBackup();
       if (!currentUser || !db || isApplyingRemoteUpdate) return;
 
       try {
@@ -569,10 +594,16 @@
             setDoc(getMainDocRef(), {
               matches: tournamentData.matches,
               customHeaderCrestUrl: tournamentData.customHeaderCrestUrl || null,
+              registrationOpen: tournamentData.registrationOpen !== false,
+              transferAlias: tournamentData.transferAlias ?? 'COPA.CENTENARIO.CAT',
               imageSettings: tournamentData.imageSettings,
               updatedAt: Date.now()
             })
           );
+        }
+
+        if (deletedTeamId) {
+          ops.push(deleteDoc(getTeamDocRef(deletedTeamId)));
         }
 
         if (saveAllTeams) {
@@ -654,9 +685,16 @@
               if (typeof data.customHeaderCrestUrl !== 'undefined') {
                 tournamentData.customHeaderCrestUrl = data.customHeaderCrestUrl;
               }
+              if (typeof data.registrationOpen !== 'undefined') {
+                tournamentData.registrationOpen = data.registrationOpen;
+              }
+              if (typeof data.transferAlias !== 'undefined') {
+                tournamentData.transferAlias = data.transferAlias;
+              }
               if (data.imageSettings) {
                 tournamentData.imageSettings = data.imageSettings;
               }
+              saveLocalBackup();
               uiState.cloudStatus = 'synced';
               renderApp();
               isApplyingRemoteUpdate = false;
@@ -680,9 +718,7 @@
 
               isApplyingRemoteUpdate = true;
               tournamentData.teams = remoteTeams;
-              if (!tournamentData.teams.some(t => t.id === uiState.adminSelectedTeamId)) {
-                uiState.adminSelectedTeamId = tournamentData.teams[0]?.id || '';
-              }
+              saveLocalBackup();
               uiState.cloudStatus = 'synced';
               renderApp();
               isApplyingRemoteUpdate = false;
@@ -1085,8 +1121,7 @@
       if (secretTapCount >= 5) {
         secretTapCount = 0;
         if (uiState.adminUnlocked) {
-          uiState.activeTab = 'admin';
-          renderApp();
+          navigateTab('admin');
         } else {
           openAdminPinModal();
         }
@@ -1101,13 +1136,43 @@
       if ((e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'a') || (e.altKey && e.key.toLowerCase() === 'a')) {
         e.preventDefault();
         if (uiState.adminUnlocked) {
-          uiState.activeTab = 'admin';
-          renderApp();
+          navigateTab('admin');
         } else {
           openAdminPinModal();
         }
       }
     });
+
+    window.addEventListener('hashchange', () => {
+      const h = window.location.hash.replace('#', '').toLowerCase();
+      if (h === 'admin') {
+        if (uiState.adminUnlocked) {
+          uiState.activeTab = 'admin';
+          renderApp();
+        } else {
+          openAdminPinModal();
+        }
+        return;
+      }
+      if (VALID_PUBLIC_TABS.includes(h)) {
+        uiState.activeTab = h;
+        renderApp();
+      }
+    });
+
+    function navigateTab(tabId, event = null) {
+      if (event) {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1) {
+          return;
+        }
+        event.preventDefault();
+      }
+      uiState.activeTab = tabId;
+      try {
+        history.replaceState(null, '', '#' + tabId);
+      } catch (e) {}
+      renderApp();
+    }
 
     function checkUrlAdminTrigger() {
       const hash = window.location.hash.toLowerCase();
@@ -1166,10 +1231,9 @@
       if (!input) return;
       if (input.value.trim() === ADMIN_PIN) {
         uiState.adminUnlocked = true;
-        uiState.activeTab = 'admin';
         closeModal();
         showToast('Modo Planillero habilitado', 'success');
-        renderApp();
+        navigateTab('admin');
       } else {
         showToast('PIN incorrecto', 'error');
         input.value = '';
@@ -1179,12 +1243,8 @@
 
     function logoutAdmin() {
       uiState.adminUnlocked = false;
-      if (uiState.activeTab === 'admin') {
-        uiState.activeTab = 'posiciones';
-        history.replaceState(null, '', '#posiciones');
-      }
       showToast('Sesión de planillero cerrada y ocultada', 'info');
-      renderApp();
+      navigateTab('inicio');
     }
 
     // -------------------------------------------------------------------
@@ -1259,12 +1319,12 @@
           title = 'Reajustar Escudo Principal del Header';
           defaultBg = 'transparent';
           defaultSize = 256;
-        } else if (targetType === 'teamCrest') {
-          const t = getTeamById(targetId);
+        } else if (targetType === 'teamCrest' || targetType === 'regTeamCrest') {
+          const t = targetId ? getTeamById(targetId) : null;
           title = `Reajustar Escudo • ${t ? t.name : 'Equipo'}`;
           defaultBg = 'transparent';
           defaultSize = 256;
-        } else if (targetType === 'playerPhoto' || targetType === 'newPlayerPhoto') {
+        } else if (targetType === 'playerPhoto' || targetType === 'newPlayerPhoto' || targetType === 'regPlayerPhoto') {
           title = 'Encuadrar Foto de Jugador';
           defaultBg = '#ffffff';
           defaultSize = 200;
@@ -1317,7 +1377,7 @@
       const modalRoot = document.getElementById('modal-root');
       modalRoot.classList.remove('hidden');
       modalRoot.classList.add('flex');
-      const isPlayer = cropState.targetType === 'playerPhoto' || cropState.targetType === 'newPlayerPhoto';
+      const isPlayer = cropState.targetType === 'playerPhoto' || cropState.targetType === 'newPlayerPhoto' || cropState.targetType === 'regPlayerPhoto';
 
       modalRoot.innerHTML = `
         <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
@@ -1626,6 +1686,9 @@
           saveTournamentData({ saveMain: false, teamId: team.id });
           showToast(`Escudo de ${team.name} actualizado`, 'success');
         }
+      } else if (cropState.targetType === 'regTeamCrest') {
+        uiState.regCustomCrestUrl = finalDataUrl;
+        showToast('Escudo del equipo listo', 'success');
       } else if (cropState.targetType === 'playerPhoto') {
         const team = getTeamById(uiState.adminSelectedTeamId);
         const player = team?.players.find(p => p.id === cropState.targetId);
@@ -1637,6 +1700,9 @@
       } else if (cropState.targetType === 'newPlayerPhoto') {
         uiState.pendingNewPlayerPhoto = finalDataUrl;
         showToast('Foto lista para el nuevo socio', 'success');
+      } else if (cropState.targetType === 'regPlayerPhoto') {
+        uiState.regPendingPlayerPhoto = finalDataUrl;
+        showToast('Foto lista para el jugador', 'success');
       }
 
       closeModal();
@@ -1730,171 +1796,275 @@
     }
 
     // -------------------------------------------------------------------
-    // 8. ACCIONES DE PLANILLERO / ADMINISTRACIÓN Y GESTIÓN DE EQUIPOS
+    // 8. FORMULARIO DE INSCRIPCIÓN INTERNO (PÚBLICO)
     // -------------------------------------------------------------------
-    function openCreateTeamModal() {
+    function formatARS(amount) {
+      return '$ ' + Number(amount || 0).toLocaleString('es-AR');
+    }
+
+    function calculateRegistrationFee(playersList) {
+      const list = Array.isArray(playersList) ? playersList : [];
+      const membersCount = list.filter(p => Boolean(p.isMember)).length;
+      const nonMembersCount = list.length - membersCount;
+      const baseFee = 500000;
+      const nonMembersFee = nonMembersCount * 10000;
+      return {
+        totalPlayers: list.length,
+        membersCount,
+        nonMembersCount,
+        baseFee,
+        nonMembersFee,
+        totalFee: baseFee + nonMembersFee
+      };
+    }
+
+    function copyTransferAlias() {
+      const alias = (tournamentData.transferAlias || '').trim();
+      if (!alias) {
+        showToast('Aún no hay un alias configurado', 'info');
+        return;
+      }
+      const tempInput = document.createElement('input');
+      tempInput.value = alias;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast(`Alias "${alias}" copiado al portapapeles`, 'success');
+    }
+
+    function handleReceiptUpload(event) {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 760;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          uiState.regReceiptUrl = canvas.toDataURL('image/jpeg', 0.78);
+          showToast('Comprobante de transferencia cargado', 'success');
+          renderApp();
+        };
+        img.onerror = () => {
+          showToast('No se pudo procesar la imagen del comprobante', 'error');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function viewReceiptModal(receiptUrl, teamName = 'Equipo') {
+      if (!receiptUrl) return;
       const modalRoot = document.getElementById('modal-root');
       modalRoot.classList.remove('hidden');
       modalRoot.classList.add('flex');
-
-      const defaultGroup = TOURNAMENT_GROUPS.find(
-        g => tournamentData.teams.filter(t => t.group === g).length < 3
-      ) || 'A';
-
       modalRoot.innerHTML = `
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-slate-200 space-y-4">
           <div class="flex items-center justify-between border-b border-slate-200 pb-3">
             <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-[#0077B6]">Alta de Equipo</span>
-              <h3 class="font-sport text-xl font-bold uppercase text-slate-900">Crear Nuevo Equipo</h3>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#0077B6]">Comprobante de Transferencia</span>
+              <h3 class="font-sport text-xl font-bold uppercase text-slate-900">${escapeHtml(teamName)}</h3>
             </div>
             <button type="button" onclick="closeModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 font-bold">✕</button>
           </div>
-
-          <form onsubmit="submitCreateTeam(event)" class="space-y-4 text-xs">
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Nombre del Equipo *</label>
-              <input
-                id="create-team-name"
-                type="text"
-                required
-                maxlength="40"
-                placeholder="Ej: Los Gasoleros de Turdera"
-                class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-[#009EE3] focus:outline-none text-sm font-bold text-slate-900"
-              />
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block font-bold text-slate-700 mb-1">Sigla (máx. 4 letras)</label>
-                <input
-                  id="create-team-code"
-                  type="text"
-                  maxlength="4"
-                  placeholder="Ej: LGT"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-sport text-sm font-bold uppercase text-slate-900"
-                />
-              </div>
-              <div>
-                <label class="block font-bold text-slate-700 mb-1">Grupo / Zona</label>
-                <select
-                  id="create-team-group"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-sm text-slate-900"
-                >
-                  ${TOURNAMENT_GROUPS.map(g => {
-                    const count = tournamentData.teams.filter(t => t.group === g).length;
-                    return `<option value="${g}" ${g === defaultGroup ? 'selected' : ''}>Grupo ${g} (${count} equipos)</option>`;
-                  }).join('')}
-                </select>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block font-bold text-slate-700 mb-1">Color Principal</label>
-                <input
-                  id="create-team-primary"
-                  type="color"
-                  value="#009EE3"
-                  class="w-full h-10 rounded-xl border border-slate-300 bg-white cursor-pointer"
-                />
-              </div>
-              <div>
-                <label class="block font-bold text-slate-700 mb-1">Color Secundario</label>
-                <input
-                  id="create-team-secondary"
-                  type="color"
-                  value="#FFFFFF"
-                  class="w-full h-10 rounded-xl border border-slate-300 bg-white cursor-pointer"
-                />
-              </div>
-            </div>
-
-            <div class="flex items-center justify-end gap-2 pt-2">
-              <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">
-                Cancelar
-              </button>
-              <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-[#009EE3] hover:bg-[#0077B6] text-white shadow-sm">
-                Crear Equipo
-              </button>
-            </div>
-          </form>
+          <div class="max-h-[70vh] overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2 flex justify-center">
+            <img src="${receiptUrl}" alt="Comprobante ${escapeHtml(teamName)}" class="max-w-full h-auto rounded-lg shadow-xs" />
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-bold bg-[#0F172A] text-white">
+              Cerrar
+            </button>
+          </div>
         </div>
       `;
-      setTimeout(() => document.getElementById('create-team-name')?.focus(), 50);
     }
 
-    function submitCreateTeam(e) {
-      e.preventDefault();
-      const name = document.getElementById('create-team-name')?.value.trim();
-      if (!name) return;
+    function addRegPlayer(e) {
+      if (e) e.preventDefault();
+      if (uiState.regPlayers.length >= 18) {
+        showToast('Ya alcanzaste el máximo de 18 jugadores permitidos', 'error');
+        return;
+      }
 
-      const rawCode = document.getElementById('create-team-code')?.value.trim().toUpperCase();
-      const code = (rawCode || name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 3).toUpperCase() || 'CAT').slice(0, 4);
-      const group = document.getElementById('create-team-group')?.value || 'A';
-      const primaryColor = document.getElementById('create-team-primary')?.value || '#009EE3';
-      const secondaryColor = document.getElementById('create-team-secondary')?.value || '#FFFFFF';
+      const input = document.getElementById('reg-player-name-input');
+      const name = (input ? input.value : uiState.regPendingPlayerName || '').trim();
+      const isMember = Boolean(uiState.regPendingPlayerIsMember);
+      const memberInput = document.getElementById('reg-player-member-id-input');
+      const memberId = (memberInput ? memberInput.value : uiState.regPendingPlayerMemberId || '').trim();
 
-      const newTeam = {
-        id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-        group,
+      if (!name) {
+        showToast('Ingresá nombre y apellido del jugador', 'error');
+        return;
+      }
+
+      if (isMember && !memberId) {
+        showToast('Ingresá el número de socio del jugador', 'error');
+        memberInput?.focus();
+        return;
+      }
+
+      if (uiState.regPlayers.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+        showToast('Ese jugador ya fue agregado a la lista', 'error');
+        return;
+      }
+
+      uiState.regPlayers.push({
+        id: 'rp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         name,
-        code,
-        primaryColor,
-        secondaryColor,
-        crestShape: 'classic',
-        crestPattern: 'diagonal',
-        customCrestUrl: null,
-        players: []
+        isMember,
+        memberId: isMember ? memberId : '',
+        photoUrl: uiState.regPendingPlayerPhoto || null
+      });
+
+      uiState.regPendingPlayerName = '';
+      uiState.regPendingPlayerIsMember = false;
+      uiState.regPendingPlayerMemberId = '';
+      uiState.regPendingPlayerPhoto = null;
+      renderApp();
+      setTimeout(() => document.getElementById('reg-player-name-input')?.focus(), 30);
+    }
+
+    function removeRegPlayer(playerId) {
+      uiState.regPlayers = uiState.regPlayers.filter(p => p.id !== playerId);
+      renderApp();
+    }
+
+    function resetRegistrationForm() {
+      uiState.regTeamName = '';
+      uiState.regTeamCode = '';
+      uiState.regPrimaryColor = '#009EE3';
+      uiState.regSecondaryColor = '#FFFFFF';
+      uiState.regCrestShape = 'classic';
+      uiState.regCrestPattern = 'diagonal';
+      uiState.regCustomCrestUrl = null;
+      uiState.regDelegateName = '';
+      uiState.regDelegatePhone = '';
+      uiState.regDelegateMemberId = '';
+      uiState.regPlayers = [];
+      uiState.regPendingPlayerName = '';
+      uiState.regPendingPlayerIsMember = false;
+      uiState.regPendingPlayerMemberId = '';
+      uiState.regPendingPlayerPhoto = null;
+      uiState.regReceiptUrl = null;
+      uiState.regLastRegisteredTeam = null;
+      renderApp();
+    }
+
+    function submitPublicTeamRegistration(e) {
+      e.preventDefault();
+      if (tournamentData.registrationOpen === false) {
+        showToast('Las inscripciones se encuentran cerradas', 'error');
+        return;
+      }
+
+      const name = (uiState.regTeamName || '').trim();
+      const delegateName = (uiState.regDelegateName || '').trim();
+      const delegatePhone = (uiState.regDelegatePhone || '').trim();
+      const delegateMemberId = (uiState.regDelegateMemberId || '').trim();
+
+      if (!name) {
+        showToast('Ingresá el nombre del equipo', 'error');
+        return;
+      }
+      if (tournamentData.teams.some(t => t.name.toLowerCase() === name.toLowerCase())) {
+        showToast('Ya existe un equipo inscripto con ese nombre', 'error');
+        return;
+      }
+      if (!delegateName || !delegatePhone) {
+        showToast('Completá nombre y teléfono del delegado', 'error');
+        return;
+      }
+
+      const feeInfo = calculateRegistrationFee(uiState.regPlayers);
+      if (feeInfo.membersCount < 5) {
+        showToast('Debe haber un mínimo de 5 socios inscriptos', 'error');
+        return;
+      }
+      if (feeInfo.totalPlayers < 11 || feeInfo.totalPlayers > 18) {
+        showToast('La lista de buena fe debe tener entre 11 y 18 jugadores totales', 'error');
+        return;
+      }
+      if (!uiState.regReceiptUrl) {
+        showToast('Debés subir la imagen del comprobante de transferencia', 'error');
+        return;
+      }
+
+      let assignedGroup = 'SIN_ZONA';
+      for (const g of TOURNAMENT_GROUPS) {
+        const count = tournamentData.teams.filter(t => t.group === g).length;
+        if (count < 3) {
+          assignedGroup = g;
+          break;
+        }
+      }
+
+      const cleanCode = (uiState.regTeamCode || '').trim().toUpperCase().slice(0, 4) ||
+        name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 3).toUpperCase() || 'CAT';
+
+      const newTeamId = 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const newTeam = {
+        id: newTeamId,
+        group: assignedGroup,
+        name,
+        code: cleanCode,
+        primaryColor: uiState.regPrimaryColor || '#009EE3',
+        secondaryColor: uiState.regSecondaryColor || '#FFFFFF',
+        crestShape: uiState.regCrestShape || 'classic',
+        crestPattern: uiState.regCrestPattern || 'diagonal',
+        customCrestUrl: uiState.regCustomCrestUrl || null,
+        delegateName,
+        delegatePhone,
+        delegateMemberId,
+        totalFee: feeInfo.totalFee,
+        membersCount: feeInfo.membersCount,
+        nonMembersCount: feeInfo.nonMembersCount,
+        receiptUrl: uiState.regReceiptUrl,
+        registeredAt: Date.now(),
+        players: uiState.regPlayers.map((p, idx) => ({
+          id: `p_${newTeamId}_${idx + 1}`,
+          name: p.name,
+          isMember: Boolean(p.isMember),
+          memberId: p.isMember ? (p.memberId || '') : '',
+          photoUrl: p.photoUrl || null
+        }))
       };
 
       tournamentData.teams.push(newTeam);
-      uiState.adminSelectedTeamId = newTeam.id;
+      uiState.regLastRegisteredTeam = newTeam;
       saveTournamentData({ saveMain: false, teamId: newTeam.id });
-      closeModal();
-      showToast(`Equipo "${name}" creado en Grupo ${group}`, 'success');
+      showToast(`¡Equipo "${newTeam.name}" inscripto correctamente!`, 'success');
       renderApp();
     }
 
-    function updateTeamGroup(teamId, newGroup) {
-      const team = getTeamById(teamId);
-      if (!team || !TOURNAMENT_GROUPS.includes(newGroup)) return;
-      team.group = newGroup;
-      syncKnockoutBracket();
-      saveTournamentData({ saveMain: true, teamId: team.id });
-      showToast(`${team.name} movido al Grupo ${newGroup}`, 'info');
-      renderApp();
-    }
-
-    function deleteTeam(teamId) {
-      const team = getTeamById(teamId);
-      if (!team) return;
-
-      openConfirmModal(
-        'Eliminar Equipo',
-        `¿Confirmás eliminar permanentemente a "${team.name}" y sus partidos asociados del fixture?`,
-        async () => {
-          tournamentData.teams = tournamentData.teams.filter(t => t.id !== teamId);
-          tournamentData.matches = tournamentData.matches.filter(
-            m => !(m.stage === 'GROUP' && (m.homeId === teamId || m.awayId === teamId))
-          );
-          if (uiState.adminSelectedTeamId === teamId) {
-            uiState.adminSelectedTeamId = tournamentData.teams[0]?.id || '';
-          }
-          syncKnockoutBracket();
-
-          if (currentUser && db) {
-            try {
-              await deleteDoc(getTeamDocRef(teamId));
-            } catch (err) {
-              console.error('Error al borrar documento de equipo:', err);
-            }
-          }
-          await saveTournamentData({ saveMain: true, saveAllTeams: true });
-          showToast(`Equipo "${team.name}" eliminado`, 'info');
-          renderApp();
-        }
+    // -------------------------------------------------------------------
+    // 9. ACCIONES DE PLANILLERO / ADMINISTRACIÓN
+    // -------------------------------------------------------------------
+    function toggleRegistrationStatus() {
+      tournamentData.registrationOpen = !(tournamentData.registrationOpen !== false);
+      saveTournamentData({ saveMain: true });
+      showToast(
+        tournamentData.registrationOpen ? 'Inscripciones públicas abiertas' : 'Inscripciones públicas cerradas',
+        'info'
       );
+      renderApp();
+    }
+
+    function updateTransferAlias(newAlias) {
+      tournamentData.transferAlias = String(newAlias || '').trim();
+      saveTournamentData({ saveMain: true });
+      showToast('Alias de transferencia actualizado', 'success');
+      renderApp();
     }
 
     function resetCustomHeaderCrest() {
@@ -1935,6 +2105,149 @@
       saveTournamentData({ saveMain: false, teamId: team.id });
       showToast('Se restableció la silueta genérica', 'info');
       renderApp();
+    }
+
+    function openCreateTeamModal() {
+      const groupCounts = {};
+      TOURNAMENT_GROUPS.forEach(g => {
+        groupCounts[g] = tournamentData.teams.filter(t => t.group === g).length;
+      });
+      const defaultGroup = TOURNAMENT_GROUPS.find(g => groupCounts[g] < 3) || 'A';
+
+      const modalRoot = document.getElementById('modal-root');
+      modalRoot.classList.remove('hidden');
+      modalRoot.classList.add('flex');
+      modalRoot.innerHTML = `
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#0077B6]">Alta de Equipo</span>
+              <h3 class="font-sport text-xl font-bold uppercase text-slate-900">Crear Nuevo Equipo</h3>
+            </div>
+            <button type="button" onclick="closeModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 font-bold">✕</button>
+          </div>
+
+          <form onsubmit="submitCreateTeam(event)" class="space-y-4 text-xs">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Nombre del Equipo *</label>
+              <input
+                id="create-team-name"
+                type="text"
+                required
+                placeholder="Ej: Los Gasoleros de Turdera"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:border-[#009EE3] focus:outline-none"
+              />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Zona Asignada</label>
+                <select id="create-team-group" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-900">
+                  ${TOURNAMENT_GROUPS.map(g => `
+                    <option value="${g}" ${g === defaultGroup ? 'selected' : ''}>Grupo ${g} (${groupCounts[g]}/3)</option>
+                  `).join('')}
+                  <option value="SIN_ZONA">Sin Zona (Pendiente)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Sigla (máx. 4)</label>
+                <input
+                  id="create-team-code"
+                  type="text"
+                  maxlength="4"
+                  placeholder="Auto"
+                  class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-sport text-sm font-bold uppercase text-slate-900"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Color Principal</label>
+                <input id="create-team-primary" type="color" value="#009EE3" class="w-full h-10 rounded-xl border border-slate-300 cursor-pointer" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Color Secundario</label>
+                <input id="create-team-secondary" type="color" value="#FFFFFF" class="w-full h-10 rounded-xl border border-slate-300 cursor-pointer" />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">
+                Cancelar
+              </button>
+              <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-[#009EE3] hover:bg-[#0077B6] text-white shadow-sm">
+                Crear Equipo
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+      setTimeout(() => document.getElementById('create-team-name')?.focus(), 50);
+    }
+
+    function submitCreateTeam(e) {
+      e.preventDefault();
+      const name = document.getElementById('create-team-name')?.value.trim();
+      const group = document.getElementById('create-team-group')?.value || 'A';
+      const rawCode = document.getElementById('create-team-code')?.value.trim().toUpperCase().slice(0, 4);
+      const primaryColor = document.getElementById('create-team-primary')?.value || '#009EE3';
+      const secondaryColor = document.getElementById('create-team-secondary')?.value || '#FFFFFF';
+
+      if (!name) return;
+
+      const code = rawCode || name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 3).toUpperCase() || 'CAT';
+      const newTeam = {
+        id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        group,
+        name,
+        code,
+        primaryColor,
+        secondaryColor,
+        crestShape: 'classic',
+        crestPattern: 'diagonal',
+        customCrestUrl: null,
+        players: []
+      };
+
+      tournamentData.teams.push(newTeam);
+      uiState.adminSelectedTeamId = newTeam.id;
+      saveTournamentData({ saveMain: false, teamId: newTeam.id });
+      closeModal();
+      showToast(`Equipo "${name}" creado`, 'success');
+      renderApp();
+    }
+
+    function updateTeamGroup(teamId, newGroup) {
+      const team = getTeamById(teamId);
+      if (!team) return;
+      team.group = newGroup;
+      saveTournamentData({ saveMain: false, teamId: team.id });
+      showToast(`Equipo movido a ${newGroup === 'SIN_ZONA' ? 'Sin Zona' : 'Grupo ' + newGroup}`, 'info');
+      renderApp();
+    }
+
+    function deleteTeam(teamId) {
+      const team = getTeamById(teamId);
+      if (!team) return;
+
+      openConfirmModal(
+        'Eliminar Equipo',
+        `¿Confirmás eliminar a "${team.name}" y su lista de buena fe? También se quitarán sus partidos programados.`,
+        () => {
+          tournamentData.teams = tournamentData.teams.filter(t => t.id !== teamId);
+          tournamentData.matches = tournamentData.matches.filter(
+            m => !(m.stage === 'GROUP' && (m.homeId === teamId || m.awayId === teamId))
+          );
+          if (uiState.adminSelectedTeamId === teamId) {
+            uiState.adminSelectedTeamId = tournamentData.teams[0]?.id || '';
+          }
+          syncKnockoutBracket();
+          saveTournamentData({ saveMain: true, deletedTeamId: teamId });
+          showToast(`Equipo "${team.name}" eliminado`, 'info');
+          renderApp();
+        }
+      );
     }
 
     function setMatchStatus(matchId, newStatus) {
@@ -2096,14 +2409,20 @@
       const team = getTeamById(teamId);
       const input = document.getElementById('new-player-name-input');
       const name = input?.value.trim();
+      const isMember = Boolean(uiState.adminNewPlayerIsMember);
+      const memberId = (uiState.adminNewPlayerMemberId || '').trim();
       if (!team || !name) return;
 
       team.players.push({
         id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         name,
+        isMember,
+        memberId: isMember ? memberId : '',
         photoUrl: uiState.pendingNewPlayerPhoto || null
       });
       uiState.pendingNewPlayerPhoto = null;
+      uiState.adminNewPlayerIsMember = false;
+      uiState.adminNewPlayerMemberId = '';
       saveTournamentData({ saveMain: false, teamId: team.id });
       showToast(`${name} agregado al plantel`, 'success');
       renderApp();
@@ -2165,11 +2484,11 @@
           m.goalEvents = [];
 
           for (let i = 0; i < hg; i++) {
-            const p = homeT?.players?.length ? homeT.players[Math.floor(Math.random() * homeT.players.length)] : null;
+            const p = homeT?.players[Math.floor(Math.random() * homeT.players.length)];
             m.goalEvents.push({ teamId: m.homeId, playerId: p ? p.id : null });
           }
           for (let i = 0; i < ag; i++) {
-            const p = awayT?.players?.length ? awayT.players[Math.floor(Math.random() * awayT.players.length)] : null;
+            const p = awayT?.players[Math.floor(Math.random() * awayT.players.length)];
             m.goalEvents.push({ teamId: m.awayId, playerId: p ? p.id : null });
           }
         }
@@ -2182,7 +2501,7 @@
     }
 
     // -------------------------------------------------------------------
-    // 8B. CONSTRUCTOR MANUAL DE FIXTURE (INTERVALOS DE 5 MINUTOS)
+    // 10. CONSTRUCTOR MANUAL DE FIXTURE (INTERVALOS DE 5 MINUTOS)
     // -------------------------------------------------------------------
     function getFiveMinuteTimeOptions(selectedTime = '09:00') {
       const options = [];
@@ -2384,11 +2703,13 @@
     }
 
     // -------------------------------------------------------------------
-    // 9. RENDERIZADO DE VISTAS PÚBLICAS
+    // 11. RENDERIZADO DE VISTAS PÚBLICAS
     // -------------------------------------------------------------------
     function renderNavigation() {
       const nav = document.getElementById('main-nav');
       const tabs = [
+        { id: 'inicio', label: 'Inicio' },
+        { id: 'inscripcion', label: 'Inscripción' },
         { id: 'posiciones', label: 'Posiciones' },
         { id: 'fixture', label: 'Fixture' },
         { id: 'fase-final', label: 'Fase Final' },
@@ -2404,8 +2725,8 @@
         return `
           <a
             href="#${t.id}"
-            onclick="navigateToTab('${t.id}', event)"
-            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all inline-block ${
+            onclick="navigateTab('${t.id}', event)"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
               active
                 ? 'bg-[#009EE3] text-white shadow-sm'
                 : 'text-slate-300 hover:text-white hover:bg-white/10'
@@ -2415,6 +2736,562 @@
           </a>
         `;
       }).join('');
+    }
+
+    function renderHomeView() {
+      const isRegOpen = tournamentData.registrationOpen !== false;
+      const totalTeams = tournamentData.teams.length;
+      const groupMatches = tournamentData.matches.filter(m => m.stage === 'GROUP');
+      const totalGoals = tournamentData.matches.reduce(
+        (acc, m) => acc + (typeof m.homeGoals === 'number' ? m.homeGoals : 0) + (typeof m.awayGoals === 'number' ? m.awayGoals : 0),
+        0
+      );
+      const featuredMatches = tournamentData.matches.filter(m => m.status === 'LIVE' || (m.status === 'SCHEDULED' && m.homeId && m.awayId)).slice(0, 4);
+
+      return `
+        <div class="space-y-8">
+          <!-- Hero Principal del Torneo -->
+          <section class="bg-gradient-to-br from-[#0F172A] via-[#0B2948] to-[#0369A1] text-white rounded-3xl p-6 sm:p-10 shadow-xl border-b-4 border-[#009EE3] relative overflow-hidden">
+            <div class="max-w-3xl space-y-4 relative z-10">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-3 py-1 rounded-full bg-[#009EE3] text-white text-xs font-extrabold uppercase tracking-wider">
+                  Club Atlético Temperley • 1912
+                </span>
+                <span class="px-3 py-1 rounded-full ${isRegOpen ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30' : 'bg-amber-500/20 text-amber-200 border border-amber-400/30'} text-xs font-bold">
+                  ${isRegOpen ? '🟢 Inscripción de Equipos Abierta' : '🔒 Inscripción Cerrada'}
+                </span>
+              </div>
+
+              <h2 class="font-sport text-3xl sm:text-5xl font-bold uppercase tracking-tight leading-none">
+                Copa Centenario — Fútbol 11
+              </h2>
+              <p class="text-sm sm:text-base text-sky-100 leading-relaxed max-w-2xl">
+                Torneo interno oficial de socios del Club Atlético Temperley. Fase de grupos en 5 zonas de 3 equipos y definición por eliminación directa desde Cuartos de Final.
+              </p>
+
+              <div class="flex flex-wrap items-center gap-3 pt-2">
+                <a
+                  href="#inscripcion"
+                  onclick="navigateTab('inscripcion', event)"
+                  class="px-5 py-3 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-extrabold text-xs sm:text-sm uppercase tracking-wide shadow-md transition-colors"
+                >
+                  📝 ${isRegOpen ? 'Inscribir mi Equipo' : 'Ver Formulario de Inscripción'}
+                </a>
+                <a
+                  href="#fixture"
+                  onclick="navigateTab('fixture', event)"
+                  class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm border border-white/20 transition-colors"
+                >
+                  📅 Ver Fixture
+                </a>
+                <a
+                  href="#posiciones"
+                  onclick="navigateTab('posiciones', event)"
+                  class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm border border-white/20 transition-colors"
+                >
+                  📊 Tablas de Posiciones
+                </a>
+              </div>
+            </div>
+          </section>
+
+          <!-- Indicadores Rápidos -->
+          <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+              <span class="text-[11px] font-bold uppercase text-slate-500">Equipos Inscriptos</span>
+              <p class="font-sport text-2xl sm:text-3xl font-bold text-[#0F172A] mt-0.5">${totalTeams} <span class="text-sm font-sans font-semibold text-slate-400">/ 15 cupos</span></p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+              <span class="text-[11px] font-bold uppercase text-slate-500">Formato</span>
+              <p class="font-sport text-2xl sm:text-3xl font-bold text-[#0077B6] mt-0.5">5 Zonas de 3</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+              <span class="text-[11px] font-bold uppercase text-slate-500">Partidos Programados</span>
+              <p class="font-sport text-2xl sm:text-3xl font-bold text-[#0F172A] mt-0.5">${groupMatches.length} <span class="text-sm font-sans font-semibold text-slate-400">en grupos</span></p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+              <span class="text-[11px] font-bold uppercase text-slate-500">Goles Convertidos</span>
+              <p class="font-sport text-2xl sm:text-3xl font-bold text-emerald-600 mt-0.5">${totalGoals}</p>
+            </div>
+          </section>
+
+          <!-- Cuadro Destacado de Inscripción -->
+          <section class="bg-white rounded-2xl border-2 border-[#009EE3] p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#0077B6]">Registro Oficial de Planteles</span>
+              <h3 class="font-sport text-xl sm:text-2xl font-bold uppercase text-slate-900">¿Todavía no anotaste a tu equipo?</h3>
+              <p class="text-xs sm:text-sm text-slate-600">
+                Completá el formulario interno con el nombre del equipo, escudo, lista de buena fe (11 a 18 jugadores, mínimo 5 socios) y comprobante de transferencia.
+              </p>
+            </div>
+            <a
+              href="#inscripcion"
+              onclick="navigateTab('inscripcion', event)"
+              class="self-start md:self-center shrink-0 px-5 py-3 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white font-bold text-xs sm:text-sm uppercase tracking-wide transition-colors"
+            >
+              Ir a Inscripción →
+            </a>
+          </section>
+
+          <!-- Partidos En Juego / Próximos -->
+          ${featuredMatches.length > 0 ? `
+            <section class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-sport text-xl sm:text-2xl font-bold uppercase text-slate-900">Actividad del Torneo</h3>
+                <a href="#fixture" onclick="navigateTab('fixture', event)" class="text-xs font-bold text-[#0077B6] hover:underline">Ver fixture completo →</a>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${featuredMatches.map(m => renderMatchCard(m)).join('')}
+              </div>
+            </section>
+          ` : ''}
+
+          <!-- Equipos Participantes -->
+          <section class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-sport text-xl sm:text-2xl font-bold uppercase text-slate-900">Equipos Inscriptos (${totalTeams})</h3>
+              <a href="#posiciones" onclick="navigateTab('posiciones', event)" class="text-xs font-bold text-[#0077B6] hover:underline">Ver zonas →</a>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+              ${tournamentData.teams.map(t => `
+                <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs flex items-center gap-3">
+                  ${renderTeamCrest(t, 36)}
+                  <div class="min-w-0">
+                    <span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-sport text-[10px] font-bold uppercase">
+                      ${t.group === 'SIN_ZONA' ? 'Sin Zona' : 'Grupo ' + escapeHtml(t.group)}
+                    </span>
+                    <p class="font-bold text-xs sm:text-sm text-slate-900 truncate mt-0.5">${escapeHtml(t.name)}</p>
+                    <p class="text-[11px] text-slate-400">${t.players.length} jugadores</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderRegistrationView() {
+      const isRegOpen = tournamentData.registrationOpen !== false;
+
+      if (uiState.regLastRegisteredTeam) {
+        const regT = uiState.regLastRegisteredTeam;
+        return `
+          <div class="max-w-2xl mx-auto bg-white rounded-3xl border-2 border-emerald-400 p-6 sm:p-8 shadow-lg text-center space-y-5">
+            <div class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-3xl font-bold">
+              ✓
+            </div>
+            <div class="space-y-1">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Inscripción Confirmada y Guardada</span>
+              <h2 class="font-sport text-2xl sm:text-4xl font-bold uppercase text-slate-900">${escapeHtml(regT.name)}</h2>
+              <p class="text-xs sm:text-sm text-slate-600">
+                El equipo quedó registrado con <strong>${regT.players.length} jugadores</strong> (${regT.membersCount || 0} socios) • Monto informado: <strong>${formatARS(regT.totalFee || 500000)}</strong>.
+              </p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center gap-4">
+              ${renderTeamCrest(regT, 52)}
+              <div class="text-left text-xs">
+                <p class="font-bold text-slate-900">Ubicación asignada: <span class="text-[#0077B6]">${regT.group === 'SIN_ZONA' ? 'Pendiente de sorteo de zona' : 'Grupo ' + escapeHtml(regT.group)}</span></p>
+                <p class="text-slate-500">Delegado: ${escapeHtml(regT.delegateName)} (${escapeHtml(regT.delegatePhone)})</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <a href="#inicio" onclick="uiState.regLastRegisteredTeam=null; navigateTab('inicio', event);" class="px-5 py-2.5 rounded-xl bg-[#0F172A] text-white font-bold text-xs sm:text-sm">
+                Volver al Inicio
+              </a>
+              <a href="#posiciones" onclick="uiState.regLastRegisteredTeam=null; navigateTab('posiciones', event);" class="px-5 py-2.5 rounded-xl bg-[#009EE3] text-white font-bold text-xs sm:text-sm">
+                Ver Posiciones
+              </a>
+              <button type="button" onclick="resetRegistrationForm()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50">
+                Inscribir otro equipo
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (!isRegOpen) {
+        return `
+          <div class="max-w-xl mx-auto bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-4 shadow-2xs">
+            <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto text-2xl">
+              🔒
+            </div>
+            <h2 class="font-sport text-2xl sm:text-3xl font-bold uppercase text-slate-900">Inscripciones Cerradas</h2>
+            <p class="text-xs sm:text-sm text-slate-600">
+              El período de inscripción de equipos para la <strong>Copa Centenario</strong> se encuentra cerrado por la organización.
+            </p>
+            <div class="pt-2">
+              <a href="#inicio" onclick="navigateTab('inicio', event)" class="inline-block px-5 py-2.5 rounded-xl bg-[#009EE3] text-white font-bold text-xs sm:text-sm">
+                Volver al Inicio
+              </a>
+            </div>
+          </div>
+        `;
+      }
+
+      const previewTeamObj = {
+        id: 'reg_preview',
+        name: uiState.regTeamName || 'Nuevo Equipo',
+        code: (uiState.regTeamCode || uiState.regTeamName.replace(/[^a-zA-Z0-9]/g, '').slice(0, 3) || 'CAT').toUpperCase(),
+        primaryColor: uiState.regPrimaryColor,
+        secondaryColor: uiState.regSecondaryColor,
+        crestShape: uiState.regCrestShape,
+        crestPattern: uiState.regCrestPattern,
+        customCrestUrl: uiState.regCustomCrestUrl
+      };
+
+      const feeInfo = calculateRegistrationFee(uiState.regPlayers);
+      const hasEnoughMembers = feeInfo.membersCount >= 5;
+      const hasValidTotalPlayers = feeInfo.totalPlayers >= 11 && feeInfo.totalPlayers <= 18;
+      const hasReceipt = Boolean(uiState.regReceiptUrl);
+      const canConfirmRegistration = hasEnoughMembers && hasValidTotalPlayers && hasReceipt;
+      const transferAlias = (tournamentData.transferAlias || '').trim();
+
+      return `
+        <div class="max-w-4xl mx-auto space-y-6">
+          <div class="bg-[#0F172A] text-white rounded-2xl p-5 sm:p-6 border-b-4 border-[#009EE3] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">Formulario Oficial de Socios</span>
+              <h2 class="font-sport text-2xl sm:text-3xl font-bold uppercase">Inscripción de Equipo — Copa Centenario</h2>
+              <p class="text-xs text-slate-300 mt-0.5">Completá los datos del equipo, delegado, lista de buena fe y comprobante de transferencia.</p>
+            </div>
+            <span class="self-start sm:self-center px-3 py-1 rounded-full bg-white/10 text-sky-200 text-xs font-bold">
+              Cupos: ${tournamentData.teams.length} / 15
+            </span>
+          </div>
+
+          <form onsubmit="submitPublicTeamRegistration(event)" class="space-y-6">
+            <!-- Paso 1: Identidad y Escudo del Equipo -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+              <h3 class="font-sport text-lg font-bold uppercase text-slate-900 border-b border-slate-200 pb-2">
+                1. Datos y Escudo del Equipo
+              </h3>
+
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                <div class="md:col-span-3 flex flex-col items-center gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                  ${renderTeamCrest(previewTeamObj, 64)}
+                  <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white font-bold text-[11px]">
+                    🖼️ Subir Escudo Propio
+                    <input type="file" accept="image/*" class="hidden" onchange="startImageUpload(event, 'regTeamCrest')" />
+                  </label>
+                  ${uiState.regCustomCrestUrl ? `
+                    <button type="button" onclick="uiState.regCustomCrestUrl=null; renderApp();" class="text-[11px] text-red-600 font-semibold hover:underline">
+                      Usar escudo genérico
+                    </button>
+                  ` : ''}
+                </div>
+
+                <div class="md:col-span-9 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div class="sm:col-span-2">
+                    <label class="block font-bold text-slate-700 mb-1">Nombre del Equipo *</label>
+                    <input
+                      type="text"
+                      required
+                      value="${escapeHtml(uiState.regTeamName)}"
+                      oninput="uiState.regTeamName=this.value"
+                      placeholder="Ej: Los Gasoleros de Turdera"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:border-[#009EE3] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Sigla (máx. 4 letras)</label>
+                    <input
+                      type="text"
+                      maxlength="4"
+                      value="${escapeHtml(uiState.regTeamCode)}"
+                      oninput="uiState.regTeamCode=this.value.toUpperCase(); renderApp();"
+                      placeholder="Ej: LGT"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 font-sport text-sm font-bold uppercase"
+                    />
+                  </div>
+
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Forma del Escudo</label>
+                    <select
+                      onchange="uiState.regCrestShape=this.value; uiState.regCustomCrestUrl=null; renderApp();"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold"
+                    >
+                      <option value="classic" ${uiState.regCrestShape === 'classic' ? 'selected' : ''}>Clásico</option>
+                      <option value="swiss" ${uiState.regCrestShape === 'swiss' ? 'selected' : ''}>Suizo (Tipo CAT)</option>
+                      <option value="pointed" ${uiState.regCrestShape === 'pointed' ? 'selected' : ''}>Punta / Diamante</option>
+                      <option value="modern" ${uiState.regCrestShape === 'modern' ? 'selected' : ''}>Moderno</option>
+                      <option value="circle" ${uiState.regCrestShape === 'circle' ? 'selected' : ''}>Circular</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Diseño / Trama</label>
+                    <select
+                      onchange="uiState.regCrestPattern=this.value; uiState.regCustomCrestUrl=null; renderApp();"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold"
+                    >
+                      <option value="diagonal" ${uiState.regCrestPattern === 'diagonal' ? 'selected' : ''}>Banda Diagonal</option>
+                      <option value="vertical" ${uiState.regCrestPattern === 'vertical' ? 'selected' : ''}>Bastones Verticales</option>
+                      <option value="horizontal" ${uiState.regCrestPattern === 'horizontal' ? 'selected' : ''}>Franja Horizontal</option>
+                      <option value="half" ${uiState.regCrestPattern === 'half' ? 'selected' : ''}>Mitad y Mitad</option>
+                      <option value="solid" ${uiState.regCrestPattern === 'solid' ? 'selected' : ''}>Liso</option>
+                    </select>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="block font-bold text-slate-700 mb-1">Color 1</label>
+                      <input type="color" value="${uiState.regPrimaryColor}" onchange="uiState.regPrimaryColor=this.value; uiState.regCustomCrestUrl=null; renderApp();" class="w-full h-9 rounded-lg border border-slate-300 cursor-pointer" />
+                    </div>
+                    <div>
+                      <label class="block font-bold text-slate-700 mb-1">Color 2</label>
+                      <input type="color" value="${uiState.regSecondaryColor}" onchange="uiState.regSecondaryColor=this.value; uiState.regCustomCrestUrl=null; renderApp();" class="w-full h-9 rounded-lg border border-slate-300 cursor-pointer" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Paso 2: Datos del Delegado / Capitán -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+              <h3 class="font-sport text-lg font-bold uppercase text-slate-900 border-b border-slate-200 pb-2">
+                2. Responsable / Delegado del Equipo
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Nombre y Apellido *</label>
+                  <input
+                    type="text"
+                    required
+                    value="${escapeHtml(uiState.regDelegateName)}"
+                    oninput="uiState.regDelegateName=this.value"
+                    placeholder="Ej: Juan Pérez"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold"
+                  />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Teléfono / WhatsApp *</label>
+                  <input
+                    type="tel"
+                    required
+                    value="${escapeHtml(uiState.regDelegatePhone)}"
+                    oninput="uiState.regDelegatePhone=this.value"
+                    placeholder="Ej: 11 5555-4444"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold"
+                  />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">N° de Socio CAT (Opcional)</label>
+                  <input
+                    type="text"
+                    value="${escapeHtml(uiState.regDelegateMemberId)}"
+                    oninput="uiState.regDelegateMemberId=this.value"
+                    placeholder="Ej: 45892"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Paso 3: Lista de Buena Fe -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                <div>
+                  <h3 class="font-sport text-lg font-bold uppercase text-slate-900">
+                    3. Lista de Buena Fe (${feeInfo.totalPlayers} / 18 Jugadores)
+                  </h3>
+                  <p class="text-xs text-slate-500">Requisitos obligatorios: mínimo <strong>5 socios</strong> y entre <strong>11 y 18 jugadores totales</strong>.</p>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold ${hasEnoughMembers ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+                    ${hasEnoughMembers ? `✓ ${feeInfo.membersCount} Socios` : `Socios: ${feeInfo.membersCount}/5 mín.`}
+                  </span>
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold ${hasValidTotalPlayers ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+                    ${hasValidTotalPlayers ? `✓ ${feeInfo.totalPlayers} Jugadores` : `Total: ${feeInfo.totalPlayers}/11 mín.`}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Carga individual de jugador -->
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input
+                    id="reg-player-name-input"
+                    type="text"
+                    value="${escapeHtml(uiState.regPendingPlayerName)}"
+                    oninput="uiState.regPendingPlayerName=this.value"
+                    onkeydown="if(event.key==='Enter'){ event.preventDefault(); addRegPlayer(event); }"
+                    placeholder="Nombre y apellido del jugador..."
+                    ${feeInfo.totalPlayers >= 18 ? 'disabled' : ''}
+                    class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-medium disabled:opacity-50"
+                  />
+                  <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 shrink-0">
+                    📷 ${uiState.regPendingPlayerPhoto ? 'Foto Lista ✓' : 'Foto (Opcional)'}
+                    <input type="file" accept="image/*" class="hidden" onchange="startImageUpload(event, 'regPlayerPhoto')" />
+                  </label>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex flex-wrap items-center gap-3">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none bg-white px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-800">
+                      <input
+                        type="checkbox"
+                        ${uiState.regPendingPlayerIsMember ? 'checked' : ''}
+                        onchange="uiState.regPendingPlayerIsMember=this.checked; if(!this.checked){ uiState.regPendingPlayerMemberId=''; } renderApp();"
+                        class="w-4 h-4 accent-[#009EE3] rounded cursor-pointer"
+                      />
+                      <span>¿Es socio del club?</span>
+                    </label>
+
+                    ${uiState.regPendingPlayerIsMember ? `
+                      <input
+                        id="reg-player-member-id-input"
+                        type="text"
+                        value="${escapeHtml(uiState.regPendingPlayerMemberId)}"
+                        oninput="uiState.regPendingPlayerMemberId=this.value"
+                        onkeydown="if(event.key==='Enter'){ event.preventDefault(); addRegPlayer(event); }"
+                        placeholder="N° de socio *"
+                        class="w-40 px-3 py-2 rounded-xl border-2 border-[#009EE3] bg-white text-xs font-bold text-slate-900 focus:outline-none"
+                      />
+                    ` : `
+                      <span class="text-[11px] font-semibold text-slate-500">Jugador no socio (+ $10.000)</span>
+                    `}
+                  </div>
+
+                  <button
+                    type="button"
+                    onclick="addRegPlayer(event)"
+                    ${feeInfo.totalPlayers >= 18 ? 'disabled' : ''}
+                    class="px-4 py-2 rounded-xl bg-[#0F172A] hover:bg-slate-800 disabled:opacity-40 text-white font-bold text-xs shrink-0"
+                  >
+                    + Agregar a la Lista
+                  </button>
+                </div>
+              </div>
+
+              ${uiState.regPlayers.length === 0
+                ? `<p class="text-xs text-slate-400 italic text-center py-4">Aún no agregaste jugadores a la lista de buena fe.</p>`
+                : `<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                    ${uiState.regPlayers.map((p, i) => `
+                      <div class="p-2.5 rounded-xl border ${p.isMember ? 'border-sky-200 bg-sky-50/40' : 'border-slate-200 bg-white'} flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          ${renderPlayerAvatar(p, 34)}
+                          <div class="min-w-0">
+                            <p class="font-bold text-xs text-slate-900 truncate">${i + 1}. ${escapeHtml(p.name)}</p>
+                            ${p.isMember
+                              ? `<span class="inline-block text-[10px] font-extrabold text-[#0077B6]">✓ Socio #${escapeHtml(p.memberId)}</span>`
+                              : `<span class="inline-block text-[10px] font-semibold text-slate-500">No socio (+ $10.000)</span>`
+                            }
+                          </div>
+                        </div>
+                        <button type="button" onclick="removeRegPlayer('${p.id}')" class="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold shrink-0">
+                          ✕
+                        </button>
+                      </div>
+                    `).join('')}
+                  </div>`
+              }
+            </div>
+
+            <!-- Paso 4: Cálculo de Arancel y Comprobante de Transferencia Obligatorio -->
+            <div class="bg-white rounded-2xl border-2 border-[#009EE3] p-5 shadow-2xs space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                <h3 class="font-sport text-lg font-bold uppercase text-slate-900">
+                  4. Valor de Inscripción y Comprobante de Transferencia *
+                </h3>
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold ${hasReceipt ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
+                  ${hasReceipt ? '✓ Comprobante adjunto' : 'Comprobante obligatorio'}
+                </span>
+              </div>
+
+              <!-- Resumen del cálculo -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <span class="block text-slate-500 font-semibold">Base Inscripción Equipo</span>
+                  <span class="font-sport text-xl font-bold text-slate-900">${formatARS(feeInfo.baseFee)}</span>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <span class="block text-slate-500 font-semibold">No Socios (${feeInfo.nonMembersCount} × $10.000)</span>
+                  <span class="font-sport text-xl font-bold text-slate-900">${formatARS(feeInfo.nonMembersFee)}</span>
+                </div>
+                <div class="p-3 rounded-xl bg-[#0F172A] text-white border border-[#009EE3]">
+                  <span class="block text-sky-300 font-bold uppercase text-[11px]">Monto Total a Transferir</span>
+                  <span class="font-sport text-2xl font-bold text-white">${formatARS(feeInfo.totalFee)}</span>
+                </div>
+              </div>
+
+              <!-- Texto institucional obligatorio con alias editable desde admin -->
+              <div class="p-4 rounded-xl bg-[#E0F5FE]/60 border border-[#009EE3]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">
+                  Para completar la inscripción, el responsable de equipo debe transferir el monto total a
+                  <strong class="font-mono bg-white px-2 py-0.5 rounded border border-sky-300 text-[#0F172A]">${escapeHtml(transferAlias || '[Alias a definir desde el admin]')}</strong>
+                  y subir el comprobante.
+                </p>
+                ${transferAlias ? `
+                  <button type="button" onclick="copyTransferAlias()" class="self-start sm:self-center shrink-0 px-3 py-2 rounded-xl bg-white hover:bg-sky-50 border border-sky-300 text-[#0077B6] font-bold text-xs">
+                    📋 Copiar Alias
+                  </button>
+                ` : ''}
+              </div>
+
+              <!-- Carga de imagen del comprobante -->
+              <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl border-2 border-dashed ${hasReceipt ? 'border-emerald-400 bg-emerald-50/30' : 'border-slate-300 bg-slate-50'}">
+                <div class="flex items-center gap-3">
+                  ${hasReceipt ? `
+                    <img src="${uiState.regReceiptUrl}" alt="Comprobante" class="w-16 h-16 object-cover rounded-xl border border-slate-300 bg-white shrink-0" />
+                  ` : `
+                    <div class="w-14 h-14 rounded-xl bg-slate-200 text-slate-500 flex items-center justify-center text-2xl shrink-0">🧾</div>
+                  `}
+                  <div>
+                    <p class="font-bold text-xs sm:text-sm text-slate-900">
+                      ${hasReceipt ? 'Comprobante cargado correctamente' : 'Adjuntar imagen del comprobante de transferencia *'}
+                    </p>
+                    <p class="text-[11px] text-slate-500">Formatos aceptados: JPG, PNG o captura de pantalla.</p>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                  <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold text-xs shadow-2xs">
+                    ${hasReceipt ? '🔄 Cambiar Comprobante' : '📤 Subir Comprobante'}
+                    <input type="file" accept="image/*" class="hidden" onchange="handleReceiptUpload(event)" />
+                  </label>
+                  ${hasReceipt ? `
+                    <button type="button" onclick="viewReceiptModal(uiState.regReceiptUrl, uiState.regTeamName || 'Vista Previa')" class="px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold text-xs">
+                      👁️ Ver
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+
+            <!-- Barra de Estado de Validación y Confirmación -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                <span class="${hasEnoughMembers ? 'text-emerald-600 font-bold' : 'text-amber-700 font-semibold'}">
+                  ${hasEnoughMembers ? '✓' : '•'} Mín. 5 socios (${feeInfo.membersCount}/5)
+                </span>
+                <span class="${hasValidTotalPlayers ? 'text-emerald-600 font-bold' : 'text-amber-700 font-semibold'}">
+                  ${hasValidTotalPlayers ? '✓' : '•'} 11 a 18 jugadores (${feeInfo.totalPlayers})
+                </span>
+                <span class="${hasReceipt ? 'text-emerald-600 font-bold' : 'text-amber-700 font-semibold'}">
+                  ${hasReceipt ? '✓' : '•'} Comprobante cargado
+                </span>
+              </div>
+
+              <div class="flex items-center justify-end gap-3">
+                <button type="button" onclick="resetRegistrationForm()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100">
+                  Limpiar
+                </button>
+                <button
+                  type="submit"
+                  ${!canConfirmRegistration ? 'disabled' : ''}
+                  class="px-6 py-3 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm uppercase tracking-wide shadow-md disabled:shadow-none transition-colors"
+                >
+                  ✓ Confirmar Inscripción del Equipo
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      `;
     }
 
     function renderStandingsView() {
@@ -2435,7 +3312,6 @@
             </div>
           </div>
 
-          <!-- 5 Grupos -->
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
             ${groups.map(g => {
               const rows = computeGroupStandings(g);
@@ -2669,7 +3545,6 @@
             />
           </div>
 
-          <!-- Listado de Partidos -->
           ${filtered.length === 0
             ? `<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm">
                 No se encontraron partidos con los filtros seleccionados.
@@ -2701,6 +3576,8 @@
         })
         .filter(Boolean);
 
+      const hasValidPenalties = m.stage !== 'GROUP' && typeof m.homePen === 'number' && typeof m.awayPen === 'number';
+
       return `
         <div class="bg-white rounded-2xl border ${m.status === 'LIVE' ? 'border-red-300 ring-2 ring-red-100' : 'border-slate-200'} p-4 shadow-2xs flex flex-col justify-between gap-3">
           <div class="flex items-center justify-between gap-2 text-xs">
@@ -2726,7 +3603,7 @@
                     ${m.homeGoals} - ${m.awayGoals}
                   </div>`
               }
-              ${m.stage !== 'GROUP' && typeof m.homePen === 'number' && typeof m.awayPen === 'number'
+              ${hasValidPenalties
                 ? `<span class="text-[11px] font-bold text-[#0077B6] mt-1">Penales: ${m.homePen} - ${m.awayPen}</span>`
                 : ''
               }
@@ -2813,7 +3690,7 @@
                 <div>
                   <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase bg-amber-400 text-slate-950">🏆 Campeón del Torneo</span>
                   <h3 class="font-sport text-2xl sm:text-4xl font-bold uppercase mt-1">${escapeHtml(championTeam.name)}</h3>
-                  <p class="text-xs sm:text-sm text-sky-100">Copa Centenario • Club Atlético Temperley</p>
+                  <p class="text-xs sm:text-sm text-sky-100">Torneo Interno de Socios • Club Atlético Temperley</p>
                 </div>
               </div>
             </div>
@@ -2927,7 +3804,7 @@
     }
 
     // -------------------------------------------------------------------
-    // 10. PANEL DE ADMINISTRACIÓN / PLANILLEROS
+    // 12. PANEL DE ADMINISTRACIÓN / PLANILLEROS
     // -------------------------------------------------------------------
     function renderAdminView() {
       let subContentHtml = '';
@@ -3304,254 +4181,293 @@
               </div>
             </div>
 
-            <!-- Editor de Equipo Seleccionado y Alta de Nuevos Equipos -->
-            ${selectedTeam ? `
+            <!-- Editor de Equipos -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-5">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
-                <div class="flex-1">
-                  <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                    <label class="block text-xs font-bold text-slate-500">Seleccionar Equipo (${tournamentData.teams.length} Equipos • Grupos A–E):</label>
-                    <button type="button" onclick="openCreateTeamModal()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-2xs">
-                      + Crear Nuevo Equipo
-                    </button>
+              <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 pb-4">
+                <div class="flex flex-wrap items-end gap-2.5 flex-1">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">Seleccionar Equipo (${tournamentData.teams.length} Equipos):</label>
+                    <select
+                      onchange="uiState.adminSelectedTeamId=this.value; renderApp();"
+                      class="w-full sm:w-72 px-3.5 py-2.5 rounded-xl border-2 border-[#009EE3] font-bold text-sm text-slate-900 bg-white"
+                    >
+                      ${tournamentData.teams.map(t => `
+                        <option value="${t.id}" ${t.id === selectedTeam?.id ? 'selected' : ''}>${t.group === 'SIN_ZONA' ? 'Sin Zona' : 'Grupo ' + t.group} • ${escapeHtml(t.name)}</option>
+                      `).join('')}
+                    </select>
                   </div>
-                  <select
-                    onchange="uiState.adminSelectedTeamId=this.value; renderApp();"
-                    class="w-full sm:w-80 px-3.5 py-2.5 rounded-xl border-2 border-[#009EE3] font-bold text-sm text-slate-900 bg-white"
-                  >
-                    ${tournamentData.teams.map(t => `
-                      <option value="${t.id}" ${t.id === selectedTeam.id ? 'selected' : ''}>Grupo ${t.group} • ${escapeHtml(t.name)}</option>
-                    `).join('')}
-                  </select>
+
+                  <button type="button" onclick="openCreateTeamModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-2xs">
+                    + Crear Nuevo Equipo
+                  </button>
                 </div>
 
-                <div class="flex items-center gap-3">
-                  ${renderTeamCrest(selectedTeam, 48)}
-                  <div class="flex flex-wrap gap-2">
-                    <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white font-bold text-xs">
-                      🛡️ Subir Escudo
-                      <input type="file" accept="image/*" class="hidden" onchange="startImageUpload(event, 'teamCrest', '${selectedTeam.id}')" />
-                    </label>
-                    ${selectedTeam.customCrestUrl ? `
-                      <button type="button" onclick="openImageCropModal({ targetType: 'teamCrest', targetId: '${selectedTeam.id}', title: 'Reajustar Escudo • ' + getTeamById('${selectedTeam.id}').name, rawImageSrc: getTeamById('${selectedTeam.id}').customCrestUrl })" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
-                        ✂️ Reajustar
-                      </button>
-                      <button type="button" onclick="resetTeamCrest('${selectedTeam.id}')" class="px-3 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold text-xs">
-                        Quitar
+                ${selectedTeam ? `
+                  <div class="flex items-center gap-3">
+                    ${renderTeamCrest(selectedTeam, 48)}
+                    <div class="flex flex-wrap gap-2">
+                      <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white font-bold text-xs">
+                        🛡️ Subir Escudo
+                        <input type="file" accept="image/*" class="hidden" onchange="startImageUpload(event, 'teamCrest', '${selectedTeam.id}')" />
+                      </label>
+                      ${selectedTeam.customCrestUrl ? `
+                        <button type="button" onclick="openImageCropModal({ targetType: 'teamCrest', targetId: '${selectedTeam.id}', title: 'Reajustar Escudo • ' + getTeamById('${selectedTeam.id}').name, rawImageSrc: getTeamById('${selectedTeam.id}').customCrestUrl })" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+                          ✂️ Reajustar
+                        </button>
+                        <button type="button" onclick="resetTeamCrest('${selectedTeam.id}')" class="px-3 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold text-xs">
+                          Quitar
+                        </button>
+                      ` : ''}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+
+              ${selectedTeam ? `
+                ${selectedTeam.delegateName ? `
+                  <div class="p-3 rounded-xl bg-[#E0F5FE]/50 border border-[#009EE3]/30 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700">
+                    <div class="flex flex-wrap items-center gap-4">
+                      <span><strong>Delegado inscripto:</strong> ${escapeHtml(selectedTeam.delegateName)}</span>
+                      ${selectedTeam.delegatePhone ? `<span><strong>Tel:</strong> ${escapeHtml(selectedTeam.delegatePhone)}</span>` : ''}
+                      ${selectedTeam.delegateMemberId ? `<span><strong>Socio #:</strong> ${escapeHtml(selectedTeam.delegateMemberId)}</span>` : ''}
+                      ${typeof selectedTeam.totalFee === 'number' ? `<span><strong>Arancel:</strong> ${formatARS(selectedTeam.totalFee)}</span>` : ''}
+                    </div>
+                    ${selectedTeam.receiptUrl ? `
+                      <button type="button" onclick="viewReceiptModal(getTeamById('${selectedTeam.id}').receiptUrl, getTeamById('${selectedTeam.id}').name)" class="px-3 py-1.5 rounded-lg bg-[#0F172A] text-white font-bold text-xs">
+                        🧾 Ver Comprobante
                       </button>
                     ` : ''}
                   </div>
-                </div>
-              </div>
+                ` : ''}
 
-              <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-                <div class="md:col-span-7">
-                  <label class="block text-xs font-bold text-slate-600 mb-1">Nombre del Equipo:</label>
-                  <div class="flex gap-2">
-                    <input
-                      id="edit-team-name-input"
-                      type="text"
-                      value="${escapeHtml(selectedTeam.name)}"
-                      class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-900"
-                    />
-                    <button type="button" onclick="updateTeamName('${selectedTeam.id}', document.getElementById('edit-team-name-input').value)" class="px-4 py-2 rounded-xl bg-[#009EE3] text-white font-bold text-xs">
-                      Guardar Nombre
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                  <div class="md:col-span-6">
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Nombre del Equipo:</label>
+                    <div class="flex gap-2">
+                      <input
+                        id="edit-team-name-input"
+                        type="text"
+                        value="${escapeHtml(selectedTeam.name)}"
+                        class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-900"
+                      />
+                      <button type="button" onclick="updateTeamName('${selectedTeam.id}', document.getElementById('edit-team-name-input').value)" class="px-4 py-2 rounded-xl bg-[#009EE3] text-white font-bold text-xs shrink-0">
+                        Guardar Nombre
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="md:col-span-3">
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Zona Asignada:</label>
+                    <select
+                      onchange="updateTeamGroup('${selectedTeam.id}', this.value)"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-900"
+                    >
+                      ${TOURNAMENT_GROUPS.map(g => `
+                        <option value="${g}" ${selectedTeam.group === g ? 'selected' : ''}>Grupo ${g}</option>
+                      `).join('')}
+                      <option value="SIN_ZONA" ${selectedTeam.group === 'SIN_ZONA' ? 'selected' : ''}>Sin Zona (Pendiente)</option>
+                    </select>
+                  </div>
+
+                  <div class="md:col-span-3 flex justify-end">
+                    <button type="button" onclick="deleteTeam('${selectedTeam.id}')" class="w-full md:w-auto px-3.5 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs">
+                      🗑️ Eliminar Equipo
                     </button>
                   </div>
                 </div>
 
-                <div class="md:col-span-3">
-                  <label class="block text-xs font-bold text-slate-600 mb-1">Zona asignada:</label>
-                  <select
-                    onchange="updateTeamGroup('${selectedTeam.id}', this.value)"
-                    class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900"
-                  >
-                    ${TOURNAMENT_GROUPS.map(g => `
-                      <option value="${g}" ${selectedTeam.group === g ? 'selected' : ''}>Grupo ${g}</option>
-                    `).join('')}
-                  </select>
-                </div>
-
-                <div class="md:col-span-2 flex justify-end">
-                  <button type="button" onclick="deleteTeam('${selectedTeam.id}')" class="w-full px-3 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 font-bold text-xs">
-                    🗑️ Eliminar
-                  </button>
-                </div>
-              </div>
-
-              <!-- Creador y Personalización de Escudo Genérico -->
-              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
-                  <div class="flex items-center gap-3">
-                    <div class="p-1.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
-                      ${renderDefaultCrestSVG(selectedTeam, 52)}
+                <!-- Creador y Personalización de Escudo Genérico -->
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                    <div class="flex items-center gap-3">
+                      <div class="p-1.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
+                        ${renderDefaultCrestSVG(selectedTeam, 52)}
+                      </div>
+                      <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#0077B6]">Diseño Heráldico</span>
+                        <h4 class="font-sport text-lg font-bold uppercase text-slate-900">Creador de Escudo Genérico</h4>
+                        <p class="text-xs text-slate-500">Personalizá sigla, forma, trama y colores si no subís una imagen propia.</p>
+                      </div>
                     </div>
+
+                    ${selectedTeam.customCrestUrl ? `
+                      <button type="button" onclick="resetTeamCrest('${selectedTeam.id}')" class="self-start sm:self-center px-3.5 py-2 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold text-xs shadow-2xs">
+                        Usar Este Escudo Genérico
+                      </button>
+                    ` : `
+                      <span class="self-start sm:self-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">
+                        ✓ Escudo genérico activo
+                      </span>
+                    `}
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
                     <div>
-                      <span class="text-[11px] font-bold uppercase tracking-wider text-[#0077B6]">Diseño Heráldico</span>
-                      <h4 class="font-sport text-lg font-bold uppercase text-slate-900">Creador de Escudo Genérico</h4>
-                      <p class="text-xs text-slate-500">Personalizá sigla, forma, trama y colores si no subís una imagen propia.</p>
+                      <label class="block font-bold text-slate-700 mb-1">Sigla (máx. 4)</label>
+                      <input
+                        type="text"
+                        maxlength="4"
+                        value="${escapeHtml(selectedTeam.code || '')}"
+                        onchange="updateGenericCrestProp('${selectedTeam.id}', 'code', this.value)"
+                        placeholder="Ej: CAT"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-sport text-sm font-bold uppercase text-slate-900"
+                      />
+                    </div>
+
+                    <div>
+                      <label class="block font-bold text-slate-700 mb-1">Forma</label>
+                      <select
+                        onchange="updateGenericCrestProp('${selectedTeam.id}', 'crestShape', this.value)"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-900"
+                      >
+                        <option value="classic" ${(selectedTeam.crestShape || 'classic') === 'classic' ? 'selected' : ''}>Clásico</option>
+                        <option value="swiss" ${selectedTeam.crestShape === 'swiss' ? 'selected' : ''}>Suizo (Tipo CAT)</option>
+                        <option value="pointed" ${selectedTeam.crestShape === 'pointed' ? 'selected' : ''}>Punta / Diamante</option>
+                        <option value="modern" ${selectedTeam.crestShape === 'modern' ? 'selected' : ''}>Moderno</option>
+                        <option value="circle" ${selectedTeam.crestShape === 'circle' ? 'selected' : ''}>Circular</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label class="block font-bold text-slate-700 mb-1">Diseño / Trama</label>
+                      <select
+                        onchange="updateGenericCrestProp('${selectedTeam.id}', 'crestPattern', this.value)"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-900"
+                      >
+                        <option value="diagonal" ${(selectedTeam.crestPattern || 'diagonal') === 'diagonal' ? 'selected' : ''}>Banda Diagonal</option>
+                        <option value="vertical" ${selectedTeam.crestPattern === 'vertical' ? 'selected' : ''}>Bastones Verticales</option>
+                        <option value="horizontal" ${selectedTeam.crestPattern === 'horizontal' ? 'selected' : ''}>Franja Horizontal</option>
+                        <option value="half" ${selectedTeam.crestPattern === 'half' ? 'selected' : ''}>Mitad y Mitad</option>
+                        <option value="solid" ${selectedTeam.crestPattern === 'solid' ? 'selected' : ''}>Liso</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label class="block font-bold text-slate-700 mb-1">Color Principal</label>
+                      <div class="flex items-center gap-1.5">
+                        <input
+                          type="color"
+                          value="${escapeHtml(selectedTeam.primaryColor || '#009EE3')}"
+                          onchange="updateGenericCrestProp('${selectedTeam.id}', 'primaryColor', this.value)"
+                          class="w-9 h-9 rounded-lg border border-slate-300 bg-white cursor-pointer shrink-0"
+                        />
+                        <div class="flex flex-wrap gap-1">
+                          ${['#009EE3', '#0F172A', '#FFFFFF', '#DC2626', '#16A34A', '#EAB308'].map(hex => `
+                            <button
+                              type="button"
+                              onclick="updateGenericCrestProp('${selectedTeam.id}', 'primaryColor', '${hex}')"
+                              style="background-color:${hex};"
+                              title="${hex}"
+                              class="w-5 h-5 rounded-md border border-slate-300 shadow-2xs hover:scale-110 transition-transform"
+                            ></button>
+                          `).join('')}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label class="block font-bold text-slate-700 mb-1">Color Secundario</label>
+                      <div class="flex items-center gap-1.5">
+                        <input
+                          type="color"
+                          value="${escapeHtml(selectedTeam.secondaryColor || '#FFFFFF')}"
+                          onchange="updateGenericCrestProp('${selectedTeam.id}', 'secondaryColor', this.value)"
+                          class="w-9 h-9 rounded-lg border border-slate-300 bg-white cursor-pointer shrink-0"
+                        />
+                        <div class="flex flex-wrap gap-1">
+                          ${['#FFFFFF', '#009EE3', '#0F172A', '#FACC15', '#EF4444', '#38BDF8'].map(hex => `
+                            <button
+                              type="button"
+                              onclick="updateGenericCrestProp('${selectedTeam.id}', 'secondaryColor', '${hex}')"
+                              style="background-color:${hex};"
+                              title="${hex}"
+                              class="w-5 h-5 rounded-md border border-slate-300 shadow-2xs hover:scale-110 transition-transform"
+                            ></button>
+                          `).join('')}
+                        </div>
+                      </div>
                     </div>
                   </div>
-
-                  ${selectedTeam.customCrestUrl ? `
-                    <button type="button" onclick="resetTeamCrest('${selectedTeam.id}')" class="self-start sm:self-center px-3.5 py-2 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold text-xs shadow-2xs">
-                      Usar Este Escudo Genérico
-                    </button>
-                  ` : `
-                    <span class="self-start sm:self-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">
-                      ✓ Escudo genérico activo
-                    </span>
-                  `}
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
-                  <div>
-                    <label class="block font-bold text-slate-700 mb-1">Sigla (máx. 4)</label>
+                <!-- Lista de Buena Fe -->
+                <div class="space-y-3">
+                  <h4 class="font-sport text-lg font-bold uppercase text-slate-800">Lista de Buena Fe (${selectedTeam.players.length} Jugadores)</h4>
+
+                  <form onsubmit="addPlayerToTeam(event, '${selectedTeam.id}')" class="flex flex-col sm:flex-row flex-wrap gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200 items-center">
                     <input
+                      id="new-player-name-input"
                       type="text"
-                      maxlength="4"
-                      value="${escapeHtml(selectedTeam.code || '')}"
-                      onchange="updateGenericCrestProp('${selectedTeam.id}', 'code', this.value)"
-                      placeholder="Ej: CAT"
-                      class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-sport text-sm font-bold uppercase text-slate-900"
+                      required
+                      placeholder="Nombre y apellido del jugador..."
+                      class="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-medium"
                     />
-                  </div>
-
-                  <div>
-                    <label class="block font-bold text-slate-700 mb-1">Forma</label>
-                    <select
-                      onchange="updateGenericCrestProp('${selectedTeam.id}', 'crestShape', this.value)"
-                      class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-900"
-                    >
-                      <option value="classic" ${(selectedTeam.crestShape || 'classic') === 'classic' ? 'selected' : ''}>Clásico</option>
-                      <option value="swiss" ${selectedTeam.crestShape === 'swiss' ? 'selected' : ''}>Suizo (Tipo CAT)</option>
-                      <option value="pointed" ${selectedTeam.crestShape === 'pointed' ? 'selected' : ''}>Punta / Diamante</option>
-                      <option value="modern" ${selectedTeam.crestShape === 'modern' ? 'selected' : ''}>Moderno</option>
-                      <option value="circle" ${selectedTeam.crestShape === 'circle' ? 'selected' : ''}>Circular</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label class="block font-bold text-slate-700 mb-1">Diseño / Trama</label>
-                    <select
-                      onchange="updateGenericCrestProp('${selectedTeam.id}', 'crestPattern', this.value)"
-                      class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-900"
-                    >
-                      <option value="diagonal" ${(selectedTeam.crestPattern || 'diagonal') === 'diagonal' ? 'selected' : ''}>Banda Diagonal</option>
-                      <option value="vertical" ${selectedTeam.crestPattern === 'vertical' ? 'selected' : ''}>Bastones Verticales</option>
-                      <option value="horizontal" ${selectedTeam.crestPattern === 'horizontal' ? 'selected' : ''}>Franja Horizontal</option>
-                      <option value="half" ${selectedTeam.crestPattern === 'half' ? 'selected' : ''}>Mitad y Mitad</option>
-                      <option value="solid" ${selectedTeam.crestPattern === 'solid' ? 'selected' : ''}>Liso</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label class="block font-bold text-slate-700 mb-1">Color Principal</label>
-                    <div class="flex items-center gap-1.5">
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">
                       <input
-                        type="color"
-                        value="${escapeHtml(selectedTeam.primaryColor || '#009EE3')}"
-                        onchange="updateGenericCrestProp('${selectedTeam.id}', 'primaryColor', this.value)"
-                        class="w-9 h-9 rounded-lg border border-slate-300 bg-white cursor-pointer shrink-0"
+                        type="checkbox"
+                        ${uiState.adminNewPlayerIsMember ? 'checked' : ''}
+                        onchange="uiState.adminNewPlayerIsMember=this.checked; if(!this.checked){ uiState.adminNewPlayerMemberId=''; } renderApp();"
+                        class="w-4 h-4 accent-[#009EE3]"
                       />
-                      <div class="flex flex-wrap gap-1">
-                        ${['#009EE3', '#0F172A', '#FFFFFF', '#DC2626', '#16A34A', '#EAB308'].map(hex => `
-                          <button
-                            type="button"
-                            onclick="updateGenericCrestProp('${selectedTeam.id}', 'primaryColor', '${hex}')"
-                            style="background-color:${hex};"
-                            title="${hex}"
-                            class="w-5 h-5 rounded-md border border-slate-300 shadow-2xs hover:scale-110 transition-transform"
-                          ></button>
-                        `).join('')}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label class="block font-bold text-slate-700 mb-1">Color Secundario</label>
-                    <div class="flex items-center gap-1.5">
+                      <span>Socio</span>
+                    </label>
+                    ${uiState.adminNewPlayerIsMember ? `
                       <input
-                        type="color"
-                        value="${escapeHtml(selectedTeam.secondaryColor || '#FFFFFF')}"
-                        onchange="updateGenericCrestProp('${selectedTeam.id}', 'secondaryColor', this.value)"
-                        class="w-9 h-9 rounded-lg border border-slate-300 bg-white cursor-pointer shrink-0"
+                        type="text"
+                        value="${escapeHtml(uiState.adminNewPlayerMemberId)}"
+                        oninput="uiState.adminNewPlayerMemberId=this.value"
+                        placeholder="N° Socio"
+                        class="w-28 px-3 py-2 rounded-xl border border-[#009EE3] bg-white text-xs font-bold"
                       />
-                      <div class="flex flex-wrap gap-1">
-                        ${['#FFFFFF', '#009EE3', '#0F172A', '#FACC15', '#EF4444', '#38BDF8'].map(hex => `
-                          <button
-                            type="button"
-                            onclick="updateGenericCrestProp('${selectedTeam.id}', 'secondaryColor', '${hex}')"
-                            style="background-color:${hex};"
-                            title="${hex}"
-                            class="w-5 h-5 rounded-md border border-slate-300 shadow-2xs hover:scale-110 transition-transform"
-                          ></button>
-                        `).join('')}
+                    ` : ''}
+                    <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5">
+                      📷 ${uiState.pendingNewPlayerPhoto ? 'Foto Lista ✓' : 'Foto'}
+                      <input type="file" accept="image/*" class="hidden" onchange="startImageUpload(event, 'newPlayerPhoto')" />
+                    </label>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold text-xs">
+                      + Agregar Jugador
+                    </button>
+                  </form>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    ${selectedTeam.players.map(p => `
+                      <div class="p-2.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          ${renderPlayerAvatar(p, 38)}
+                          <div class="min-w-0">
+                            <span class="block font-bold text-xs sm:text-sm text-slate-900 truncate">${escapeHtml(p.name)}</span>
+                            ${typeof p.isMember === 'boolean'
+                              ? (p.isMember
+                                  ? `<span class="text-[10px] font-bold text-[#0077B6]">Socio #${escapeHtml(p.memberId || '-')}</span>`
+                                  : `<span class="text-[10px] font-semibold text-slate-400">No socio</span>`)
+                              : ''
+                            }
+                          </div>
+                        </div>
+
+                        <div class="flex items-center gap-1 shrink-0">
+                          <label title="Subir foto" class="cursor-pointer p-1.5 rounded-lg bg-slate-100 hover:bg-[#E0F5FE] text-slate-700 text-xs font-bold">
+                            📷
+                            <input type="file" accept="image/*" class="hidden" onchange="startImageUpload(event, 'playerPhoto', '${p.id}')" />
+                          </label>
+                          ${p.photoUrl ? `
+                            <button type="button" title="Reencuadrar foto" onclick="openImageCropModal({ targetType: 'playerPhoto', targetId: '${p.id}', title: 'Encuadrar Foto • ${escapeHtml(p.name)}', rawImageSrc: '${p.photoUrl}', bgMode: '#ffffff', outputSize: 200 })" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                              ✂️
+                            </button>
+                            <button type="button" title="Volver a silueta" onclick="clearPlayerPhoto('${selectedTeam.id}', '${p.id}')" class="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold">
+                              👤
+                            </button>
+                          ` : ''}
+                          <button type="button" title="Quitar jugador" onclick="removePlayerFromTeam('${selectedTeam.id}', '${p.id}')" class="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold">
+                            ✕
+                          </button>
+                        </div>
                       </div>
-                    </div>
+                    `).join('')}
                   </div>
                 </div>
-              </div>
-
-              <!-- Lista de Buena Fe -->
-              <div class="space-y-3">
-                <h4 class="font-sport text-lg font-bold uppercase text-slate-800">Lista de Buena Fe (${selectedTeam.players.length} Socios)</h4>
-
-                <form onsubmit="addPlayerToTeam(event, '${selectedTeam.id}')" class="flex flex-col sm:flex-row gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
-                  <input
-                    id="new-player-name-input"
-                    type="text"
-                    required
-                    placeholder="Nombre y apellido del socio..."
-                    class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-medium"
-                  />
-                  <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5">
-                    📷 ${uiState.pendingNewPlayerPhoto ? 'Foto Lista ✓' : 'Foto (Opcional)'}
-                    <input type="file" accept="image/*" class="hidden" onchange="startImageUpload(event, 'newPlayerPhoto')" />
-                  </label>
-                  <button type="submit" class="px-4 py-2 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold text-xs">
-                    + Agregar Socio
-                  </button>
-                </form>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                  ${selectedTeam.players.map(p => `
-                    <div class="p-2.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-2.5 min-w-0">
-                        ${renderPlayerAvatar(p, 38)}
-                        <span class="font-bold text-xs sm:text-sm text-slate-900 truncate">${escapeHtml(p.name)}</span>
-                      </div>
-
-                      <div class="flex items-center gap-1 shrink-0">
-                        <label title="Subir foto" class="cursor-pointer p-1.5 rounded-lg bg-slate-100 hover:bg-[#E0F5FE] text-slate-700 text-xs font-bold">
-                          📷
-                          <input type="file" accept="image/*" class="hidden" onchange="startImageUpload(event, 'playerPhoto', '${p.id}')" />
-                        </label>
-                        ${p.photoUrl ? `
-                          <button type="button" title="Reencuadrar foto" onclick="openImageCropModal({ targetType: 'playerPhoto', targetId: '${p.id}', title: 'Encuadrar Foto • ${escapeHtml(p.name)}', rawImageSrc: '${p.photoUrl}', bgMode: '#ffffff', outputSize: 200 })" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
-                            ✂️
-                          </button>
-                          <button type="button" title="Volver a silueta" onclick="clearPlayerPhoto('${selectedTeam.id}', '${p.id}')" class="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold">
-                            👤
-                          </button>
-                        ` : ''}
-                        <button type="button" title="Quitar jugador" onclick="removePlayerFromTeam('${selectedTeam.id}', '${p.id}')" class="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold">
-                          ✕
-                        </button>
-                      </div>
-                    </div>
-                  `).join('')}
-                </div>
-              </div>
+              ` : ''}
             </div>
-            ` : `
-            <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3">
-              <p class="text-sm text-slate-600 font-semibold">No hay equipos cargados en el torneo.</p>
-              <button type="button" onclick="openCreateTeamModal()" class="px-4 py-2 rounded-xl bg-[#009EE3] text-white font-bold text-xs">
-                + Crear Primer Equipo
-              </button>
-            </div>
-            `}
           </div>
         `;
       } else if (uiState.adminSubTab === 'imagenes') {
@@ -3686,8 +4602,38 @@
           </div>
         `;
       } else if (uiState.adminSubTab === 'controles') {
+        const isRegOpen = tournamentData.registrationOpen !== false;
+        const currentAlias = tournamentData.transferAlias ?? 'COPA.CENTENARIO.CAT';
         subContentHtml = `
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-sport text-xl font-bold uppercase text-slate-900">Inscripción Interna</h3>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isRegOpen ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
+                  ${isRegOpen ? 'Abierta' : 'Cerrada'}
+                </span>
+              </div>
+              <p class="text-xs text-slate-500">Habilitá o cerrá el formulario público y definí el alias bancario para las transferencias.</p>
+              <div class="space-y-1.5 pt-1">
+                <label class="block text-[11px] font-bold text-slate-700">Alias para Transferencia:</label>
+                <div class="flex gap-1.5">
+                  <input
+                    id="admin-transfer-alias-input"
+                    type="text"
+                    value="${escapeHtml(currentAlias)}"
+                    placeholder="Ej: TORNEO.TEMPERLEY.CAT"
+                    class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono font-bold text-slate-900"
+                  />
+                  <button type="button" onclick="updateTransferAlias(document.getElementById('admin-transfer-alias-input').value)" class="px-3 py-2 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold text-xs">
+                    Guardar
+                  </button>
+                </div>
+              </div>
+              <button type="button" onclick="toggleRegistrationStatus()" class="px-4 py-2.5 rounded-xl ${isRegOpen ? 'bg-amber-600 hover:bg-amber-700' : 'bg-emerald-600 hover:bg-emerald-700'} text-white font-bold text-xs sm:text-sm">
+                ${isRegOpen ? '🔒 Cerrar Inscripciones' : '🔓 Abrir Inscripciones'}
+              </button>
+            </div>
+
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
               <h3 class="font-sport text-xl font-bold uppercase text-slate-900">Simulación Rápida</h3>
               <p class="text-xs text-slate-500">Completá automáticamente los 15 partidos de los 5 grupos con resultados y goleadores aleatorios para probar la tabla de mejores segundos y los cruces de cuartos.</p>
@@ -3755,7 +4701,7 @@
     }
 
     // -------------------------------------------------------------------
-    // 11. RENDER PRINCIPAL E INICIALIZACIÓN
+    // 13. RENDER PRINCIPAL E INICIALIZACIÓN
     // -------------------------------------------------------------------
     function renderApp() {
       syncKnockoutBracket();
@@ -3783,7 +4729,11 @@
       const main = document.getElementById('app-content');
       if (!main) return;
 
-      if (uiState.activeTab === 'posiciones') {
+      if (uiState.activeTab === 'inicio') {
+        main.innerHTML = renderHomeView();
+      } else if (uiState.activeTab === 'inscripcion') {
+        main.innerHTML = renderRegistrationView();
+      } else if (uiState.activeTab === 'posiciones') {
         main.innerHTML = renderStandingsView();
       } else if (uiState.activeTab === 'fixture') {
         main.innerHTML = renderFixtureView();
@@ -3794,8 +4744,8 @@
       } else if (uiState.activeTab === 'admin' && uiState.adminUnlocked) {
         main.innerHTML = renderAdminView();
       } else {
-        uiState.activeTab = 'posiciones';
-        main.innerHTML = renderStandingsView();
+        uiState.activeTab = 'inicio';
+        main.innerHTML = renderHomeView();
       }
     }
 
@@ -3804,17 +4754,13 @@
       uiState,
       tournamentData,
       renderApp,
-      navigateToTab,
+      navigateTab,
       getTeamById,
       handleSecretTriggerTap,
       openAdminPinModal,
       submitAdminPin,
       logoutAdmin,
       closeModal,
-      openCreateTeamModal,
-      submitCreateTeam,
-      updateTeamGroup,
-      deleteTeam,
       startImageUpload,
       openImageCropModal,
       applyCropPreset,
@@ -3825,10 +4771,23 @@
       updateGlobalImageSetting,
       resetGlobalImageSettings,
       batchResizeAllImages,
+      toggleRegistrationStatus,
+      updateTransferAlias,
+      copyTransferAlias,
+      handleReceiptUpload,
+      viewReceiptModal,
+      addRegPlayer,
+      removeRegPlayer,
+      resetRegistrationForm,
+      submitPublicTeamRegistration,
       resetCustomHeaderCrest,
       resetTeamCrest,
       updateGenericCrestProp,
       clearPlayerPhoto,
+      openCreateTeamModal,
+      submitCreateTeam,
+      updateTeamGroup,
+      deleteTeam,
       setMatchStatus,
       openGoalModal,
       confirmAddGoal,
@@ -3847,23 +4806,6 @@
       resetTournamentData,
       exportTournamentJson,
       handleImportJsonFile
-    });
-
-    window.addEventListener('hashchange', () => {
-      const hash = window.location.hash.replace('#', '').toLowerCase();
-      if (hash === 'admin') {
-        if (uiState.adminUnlocked) {
-          uiState.activeTab = 'admin';
-          renderApp();
-        } else {
-          openAdminPinModal();
-        }
-        return;
-      }
-      if (VALID_PUBLIC_TABS.includes(hash) && uiState.activeTab !== hash) {
-        uiState.activeTab = hash;
-        renderApp();
-      }
     });
 
     window.onload = async function () {
