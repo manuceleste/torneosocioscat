@@ -236,6 +236,229 @@
       return [...groupMatches, ...knockoutMatches];
     }
 
+    function getDefaultHomeBlocks() {
+      return [
+        {
+          id: 'hero',
+          label: 'Banner Principal (Invitación a Inscripción)',
+          description: 'Portada destacada con fechas, cupos libres y botón directo al formulario.',
+          enabled: true
+        },
+        {
+          id: 'stats',
+          label: 'Indicadores Rápidos (4 Tarjetas)',
+          description: 'Resumen de equipos confirmados, horario de inicio, formato y partidos.',
+          enabled: true
+        },
+        {
+          id: 'prizes',
+          label: 'Premios del Torneo',
+          description: 'Muestra los premios oficiales cargados para campeones y destacados.',
+          enabled: true
+        },
+        {
+          id: 'matches',
+          label: 'Partidos En Vivo / Próximos Encuentros',
+          description: 'Cruces en juego o próximos partidos programados del fixture.',
+          enabled: true
+        },
+        {
+          id: 'teams',
+          label: 'Equipos Participantes Confirmados',
+          description: 'Listado oficial con escudos de los equipos aprobados (X/15).',
+          enabled: true
+        }
+      ];
+    }
+
+    function getHomeBlocksConfig() {
+      const defaults = getDefaultHomeBlocks();
+      const saved = Array.isArray(tournamentData.homeBlocks) ? tournamentData.homeBlocks : [];
+      const result = [];
+
+      saved.forEach(sb => {
+        const def = defaults.find(d => d.id === sb.id);
+        if (def && !result.some(r => r.id === def.id)) {
+          result.push({
+            ...def,
+            enabled: typeof sb.enabled === 'boolean' ? sb.enabled : def.enabled
+          });
+        }
+      });
+
+      defaults.forEach(def => {
+        if (!result.some(r => r.id === def.id)) {
+          result.push({ ...def });
+        }
+      });
+
+      return result;
+    }
+
+    function getDefaultHomeStatsConfig() {
+      return {
+        columns: 4,
+        selectedIds: ['teams', 'start', 'format', 'matches'],
+        customCards: []
+      };
+    }
+
+    function getStatCardsCatalog() {
+      const approvedTeams = getApprovedTeams();
+      const totalTeams = approvedTeams.length;
+      const spotsLeft = Math.max(0, 15 - totalTeams);
+      const regOpen = tournamentData.registrationOpen !== false;
+      const finishedCount = tournamentData.matches.filter(m => m.status === 'FINISHED').length;
+      const liveCount = tournamentData.matches.filter(m => m.status === 'LIVE').length;
+      const totalGoals = tournamentData.matches.reduce((acc, m) => acc + (Number(m.homeGoals) || 0) + (Number(m.awayGoals) || 0), 0);
+      const prizesCount = Array.isArray(tournamentData.prizes) ? tournamentData.prizes.length : 0;
+
+      const builtIn = [
+        {
+          id: 'teams',
+          label: 'Equipos Confirmados',
+          valueHtml: `${totalTeams} <span class="text-base text-slate-400">/ 15</span>`,
+          previewValue: `${totalTeams} / 15`,
+          subtitle: spotsLeft > 0 ? `${spotsLeft} lugares disponibles` : 'Cupo completo',
+          valueColor: 'text-[#0F172A]'
+        },
+        {
+          id: 'start',
+          label: 'Inicio del Torneo',
+          valueHtml: `Sáb 08:00`,
+          previewValue: 'Sáb 08:00',
+          subtitle: `Partidos de 30'`,
+          valueColor: 'text-[#0077B6]'
+        },
+        {
+          id: 'format',
+          label: 'Formato',
+          valueHtml: `5 zonas de 3`,
+          previewValue: '5 zonas de 3',
+          subtitle: 'Clasifican los 5 1° + los 3 mejores 2°',
+          valueColor: 'text-[#0F172A]'
+        },
+        {
+          id: 'matches',
+          label: 'Partidos Programados',
+          valueHtml: `${tournamentData.matches.length}`,
+          previewValue: `${tournamentData.matches.length}`,
+          subtitle: '15 de grupos + 7 fase final',
+          valueColor: 'text-emerald-600'
+        },
+        {
+          id: 'dates',
+          label: 'Fechas del Torneo',
+          valueHtml: `12 y 13 Dic`,
+          previewValue: '12 y 13 Dic',
+          subtitle: 'Sábado grupos • Domingo finales',
+          valueColor: 'text-[#0077B6]'
+        },
+        {
+          id: 'venue',
+          label: 'Sede Oficial',
+          valueHtml: `Beranger`,
+          previewValue: 'Beranger',
+          subtitle: 'Club Atlético Temperley',
+          valueColor: 'text-[#0F172A]'
+        },
+        {
+          id: 'spots',
+          label: 'Cupos Libres',
+          valueHtml: `${spotsLeft}`,
+          previewValue: `${spotsLeft}`,
+          subtitle: regOpen ? 'Inscripción abierta' : 'Inscripción cerrada',
+          valueColor: spotsLeft > 0 ? 'text-emerald-600' : 'text-red-600'
+        },
+        {
+          id: 'squad',
+          label: 'Lista de Buena Fe',
+          valueHtml: `11 a 18 jug.`,
+          previewValue: '11 a 18 jug.',
+          subtitle: 'Mínimo 5 socios del club',
+          valueColor: 'text-[#0F172A]'
+        },
+        {
+          id: 'fee',
+          label: 'Arancel Base',
+          valueHtml: `$ 500.000`,
+          previewValue: '$ 500.000',
+          subtitle: '+$ 10.000 por cada no socio',
+          valueColor: 'text-[#0077B6]'
+        },
+        {
+          id: 'played',
+          label: 'Partidos Jugados',
+          valueHtml: `${finishedCount} <span class="text-base text-slate-400">/ ${tournamentData.matches.length}</span>`,
+          previewValue: `${finishedCount} / ${tournamentData.matches.length}`,
+          subtitle: liveCount > 0 ? `🔴 ${liveCount} en juego ahora` : 'Resultados en vivo',
+          valueColor: 'text-emerald-600'
+        },
+        {
+          id: 'goals',
+          label: 'Goles Convertidos',
+          valueHtml: `${totalGoals}`,
+          previewValue: `${totalGoals}`,
+          subtitle: finishedCount > 0 ? `Promedio ${(totalGoals / finishedCount).toFixed(1)} por partido` : 'Tabla de goleadores en vivo',
+          valueColor: 'text-[#0077B6]'
+        },
+        {
+          id: 'prizes_count',
+          label: 'Premios en Disputa',
+          valueHtml: `${prizesCount}`,
+          previewValue: `${prizesCount}`,
+          subtitle: prizesCount > 0 ? 'Trofeos y distinciones' : 'A confirmar por organización',
+          valueColor: 'text-[#0F172A]'
+        }
+      ];
+
+      const customCards = Array.isArray(tournamentData.homeStatsConfig?.customCards)
+        ? tournamentData.homeStatsConfig.customCards
+        : [];
+
+      const mappedCustom = customCards.map(cc => ({
+        id: cc.id,
+        label: cc.label || 'Dato',
+        valueHtml: escapeHtml(cc.value || '-'),
+        previewValue: cc.value || '-',
+        subtitle: cc.subtitle || '',
+        valueColor: cc.color || 'text-[#0F172A]',
+        isCustom: true
+      }));
+
+      return [...builtIn, ...mappedCustom];
+    }
+
+    function getHomeStatsConfig() {
+      const defaults = getDefaultHomeStatsConfig();
+      const raw = tournamentData.homeStatsConfig || {};
+      const columns = raw.columns === 3 ? 3 : 4;
+      const customCards = Array.isArray(raw.customCards) ? raw.customCards : [];
+      const catalog = getStatCardsCatalog();
+      const validIds = new Set(catalog.map(c => c.id));
+
+      const rawSelected = Array.isArray(raw.selectedIds) ? raw.selectedIds : defaults.selectedIds;
+      const selectedIds = [];
+      rawSelected.forEach(id => {
+        if (validIds.has(id) && !selectedIds.includes(id)) {
+          selectedIds.push(id);
+        }
+      });
+
+      for (const item of catalog) {
+        if (selectedIds.length >= columns) break;
+        if (!selectedIds.includes(item.id)) {
+          selectedIds.push(item.id);
+        }
+      }
+
+      return {
+        columns,
+        selectedIds: selectedIds.slice(0, columns),
+        customCards
+      };
+    }
+
     function createInitialData() {
       return {
         teams: [],
@@ -243,6 +466,9 @@
         customHeaderCrestUrl: null,
         registrationOpen: true,
         paymentAlias: 'COPA.CENTENARIO.CAT',
+        prizes: [],
+        homeBlocks: getDefaultHomeBlocks(),
+        homeStatsConfig: getDefaultHomeStatsConfig(),
         imageSettings: {
           headerCrestSize: 58,
           teamCrestScale: 100,
@@ -257,6 +483,9 @@
         if (!raw) return null;
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.teams) && Array.isArray(parsed.matches)) {
+          if (!Array.isArray(parsed.prizes)) parsed.prizes = [];
+          if (!Array.isArray(parsed.homeBlocks)) parsed.homeBlocks = getDefaultHomeBlocks();
+          if (!parsed.homeStatsConfig) parsed.homeStatsConfig = getDefaultHomeStatsConfig();
           return parsed;
         }
       } catch (e) {
@@ -309,6 +538,9 @@
       adminMatchFilter: 'ALL',
       adminSelectedTeamId: '',
       pendingNewPlayerPhoto: null,
+      pendingPrizePhoto: null,
+      pendingPrizeIcon: '🏆',
+      editingPrizeId: null,
       adminFixtureFilterGroup: 'ALL',
       regDraft: createEmptyRegDraft(),
       regSubmittedTeam: null
@@ -379,6 +611,9 @@
               imageSettings: tournamentData.imageSettings,
               registrationOpen: tournamentData.registrationOpen !== false,
               paymentAlias: tournamentData.paymentAlias || 'COPA.CENTENARIO.CAT',
+              prizes: Array.isArray(tournamentData.prizes) ? tournamentData.prizes : [],
+              homeBlocks: getHomeBlocksConfig().map(b => ({ id: b.id, enabled: b.enabled })),
+              homeStatsConfig: getHomeStatsConfig(),
               updatedAt: Date.now()
             })
           );
@@ -459,6 +694,9 @@
               if (data.imageSettings) tournamentData.imageSettings = data.imageSettings;
               if (typeof data.registrationOpen === 'boolean') tournamentData.registrationOpen = data.registrationOpen;
               if (typeof data.paymentAlias === 'string') tournamentData.paymentAlias = data.paymentAlias;
+              if (Array.isArray(data.prizes)) tournamentData.prizes = data.prizes;
+              if (Array.isArray(data.homeBlocks)) tournamentData.homeBlocks = data.homeBlocks;
+              if (data.homeStatsConfig) tournamentData.homeStatsConfig = data.homeStatsConfig;
               persistLocalFallbackData();
               renderApp();
               isApplyingRemoteUpdate = false;
@@ -530,7 +768,7 @@
       const url = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
       window.open(url, '_blank', 'noopener,noreferrer');
     }
-    
+
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
       return String(str)
@@ -1212,6 +1450,10 @@
           title = `Reajustar Escudo • ${t ? t.name : 'Equipo'}`;
         } else if (targetType === 'regTeamCrest') {
           title = 'Encuadrar Escudo del Equipo';
+        } else if (targetType === 'prizeImage' || targetType === 'editPrizeImage') {
+          title = 'Encuadrar Imagen del Premio';
+          defaultBg = '#ffffff';
+          defaultSize = 256;
         } else if (targetType === 'playerPhoto' || targetType === 'newPlayerPhoto' || targetType === 'regPlayerPhoto') {
           title = 'Encuadrar Foto de Jugador';
           defaultBg = '#ffffff';
@@ -1592,6 +1834,16 @@
       } else if (cropState.targetType === 'regTeamCrest') {
         uiState.regDraft.customCrestUrl = finalDataUrl;
         showToast('Escudo del equipo encuadrado', 'success');
+      } else if (cropState.targetType === 'prizeImage') {
+        uiState.pendingPrizePhoto = finalDataUrl;
+        showToast('Imagen del premio encuadrada', 'success');
+      } else if (cropState.targetType === 'editPrizeImage') {
+        const prize = (tournamentData.prizes || []).find(p => p.id === cropState.targetId);
+        if (prize) {
+          prize.imageUrl = finalDataUrl;
+          saveTournamentData({ saveMain: true });
+          showToast('Imagen del premio actualizada', 'success');
+        }
       } else if (cropState.targetType === 'playerPhoto') {
         const team = getTeamById(uiState.adminSelectedTeamId);
         const player = team?.players.find(p => p.id === cropState.targetId);
@@ -1666,6 +1918,16 @@
           })
         );
       }
+
+      (tournamentData.prizes || []).forEach(pr => {
+        if (pr.imageUrl) {
+          tasks.push(
+            resizeDataUrl(pr.imageUrl, false).then(res => {
+              pr.imageUrl = res;
+            })
+          );
+        }
+      });
 
       tournamentData.teams.forEach(t => {
         if (t.customCrestUrl) {
@@ -2083,7 +2345,6 @@
       const canvas = document.getElementById('draw-vertical-canvas');
       if (!canvas) return;
 
-      // Precargar escudos personalizados
       const imgCache = {};
       const preloadPromises = [];
       if (tournamentData.customHeaderCrestUrl) {
@@ -2108,7 +2369,6 @@
       const ctx = canvas.getContext('2d');
       const approvedPool = getApprovedTeams();
 
-      // Iniciar grabación de video
       let videoUrl = null;
       let videoExt = 'webm';
       const chunks = [];
@@ -2154,7 +2414,6 @@
         console.warn('Grabación no soportada en este navegador:', e);
       }
 
-      // Ritmo intermedio ágil: 1.9s giro + 2.8s revelación
       const SPIN_DURATION = 1900;
       const REVEAL_DURATION = 2800;
       const revealedUpTo = new Set();
@@ -2237,7 +2496,6 @@
           }
         }
 
-        // Dibujar fondo vertical 540x960
         const grad = ctx.createLinearGradient(0, 0, 0, 960);
         grad.addColorStop(0, '#0F172A');
         grad.addColorStop(0.5, '#0C2D48');
@@ -2245,12 +2503,10 @@
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, 540, 960);
 
-        // Franjas decorativas celestes
         ctx.fillStyle = '#009EE3';
         ctx.fillRect(0, 0, 540, 14);
         ctx.fillRect(0, 946, 540, 14);
 
-        // Encabezado superior
         if (imgCache.header) {
           ctx.drawImage(imgCache.header, 232, 36, 76, 76);
         } else {
@@ -2266,7 +2522,6 @@
         ctx.font = '700 44px Oswald, sans-serif';
         ctx.fillText('SORTEO COPA CENTENARIO', 270, 194);
 
-        // Tarjeta Central del Equipo
         const isSpinning = drawAnimState.phase === 'spinning';
         const displayTeam = isSpinning
           ? (approvedPool[drawAnimState.spinTeamIndex] || item.team)
@@ -2283,15 +2538,12 @@
         ctx.font = '700 20px Inter, sans-serif';
         ctx.fillText(isSpinning ? 'GIRANDO BOLILLERO...' : '¡EQUIPO SORTEADO!', 270, 272);
 
-        // Escudo grande
         drawCanvasTeamCrest(ctx, displayTeam, imgCache[displayTeam.id], 270, 365, 64);
 
-        // Nombre del equipo en grande
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '700 40px Oswald, sans-serif';
         ctx.fillText(truncateCanvasText(ctx, displayTeam.name.toUpperCase(), 410), 270, 472);
 
-        // Grupo y Espacio asignado
         const groupLetter = item.slot.charAt(0);
         if (!isSpinning) {
           ctx.fillStyle = '#009EE3';
@@ -2306,7 +2558,6 @@
           ctx.fillText(`DESTINO: GRUPO ${groupLetter} (${item.slot})`, 270, 522);
         }
 
-        // Vista previa de cómo queda el Grupo correspondiente abajo
         ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
         roundRect(ctx, 45, 570, 450, 330, 24);
         ctx.fill();
@@ -2352,7 +2603,6 @@
           ctx.textAlign = 'center';
         });
 
-        // Confeti si está revelado
         if (drawAnimState.confetti.length > 0) {
           drawAnimState.confetti.forEach(p => {
             p.x += p.vx;
@@ -2498,7 +2748,6 @@
       canvas.height = 1350;
       const ctx = canvas.getContext('2d');
 
-      // Fondo institucional
       const bg = ctx.createLinearGradient(0, 0, 0, 1350);
       bg.addColorStop(0, '#0F172A');
       bg.addColorStop(1, '#1E293B');
@@ -2508,7 +2757,6 @@
       ctx.fillStyle = '#009EE3';
       ctx.fillRect(0, 0, 1080, 18);
 
-      // Header de placa
       if (imgCache.header) {
         ctx.drawImage(imgCache.header, 70, 56, 110, 110);
       } else {
@@ -2524,7 +2772,6 @@
       ctx.font = '700 68px Oswald, sans-serif';
       ctx.fillText(`GRUPO ${groupLetter}`, 210, 164);
 
-      // Bloque 1: Integrantes de la Zona
       ctx.fillStyle = '#FFFFFF';
       roundRect(ctx, 60, 210, 960, 450, 28);
       ctx.fill();
@@ -2545,7 +2792,6 @@
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        // Badge Slot
         ctx.fillStyle = '#0F172A';
         roundRect(ctx, 108, rowY + 16, 68, 60, 14);
         ctx.fill();
@@ -2554,7 +2800,6 @@
         ctx.textAlign = 'center';
         ctx.fillText(st.slot, 142, rowY + 57);
 
-        // Escudo y Nombre Grande (46px Oswald)
         drawCanvasTeamCrest(ctx, st.team, st.team ? imgCache[st.team.id] : null, 224, rowY + 46, 32);
 
         ctx.textAlign = 'left';
@@ -2564,7 +2809,6 @@
         ctx.fillText(truncateCanvasText(ctx, labelName, 690), 278, rowY + 62);
       });
 
-      // Bloque 2: Fixture del Grupo
       ctx.fillStyle = '#FFFFFF';
       roundRect(ctx, 60, 700, 960, 560, 28);
       ctx.fill();
@@ -2585,20 +2829,17 @@
         roundRect(ctx, 90, mY, 900, 124, 20);
         ctx.fill();
 
-        // Fecha y hora arriba centrado
         ctx.textAlign = 'center';
         ctx.fillStyle = '#0077B6';
         ctx.font = '700 22px Inter, sans-serif';
         ctx.fillText(`FECHA ${m.round}  •  ${m.day.toUpperCase()} ${m.time}  •  ${m.pitch.toUpperCase()}`, 540, mY + 32);
 
-        // Local (alineado a la derecha hacia el VS)
         drawCanvasTeamCrest(ctx, homeT, homeT ? imgCache[homeT.id] : null, 134, mY + 78, 26);
         ctx.textAlign = 'left';
         ctx.fillStyle = '#0F172A';
         ctx.font = '700 36px Oswald, sans-serif';
         ctx.fillText(truncateCanvasText(ctx, homeT ? homeT.name : m.seedHome, 310), 174, mY + 90);
 
-        // VS / Marcador
         ctx.textAlign = 'center';
         ctx.fillStyle = '#0F172A';
         roundRect(ctx, 496, mY + 52, 88, 48, 12);
@@ -2608,7 +2849,6 @@
         const scoreTxt = m.status === 'SCHEDULED' ? 'VS' : `${m.homeGoals} - ${m.awayGoals}`;
         ctx.fillText(scoreTxt, 540, mY + 86);
 
-        // Visitante
         drawCanvasTeamCrest(ctx, awayT, awayT ? imgCache[awayT.id] : null, 624, mY + 78, 26);
         ctx.textAlign = 'left';
         ctx.fillStyle = '#0F172A';
@@ -2616,7 +2856,6 @@
         ctx.fillText(truncateCanvasText(ctx, awayT ? awayT.name : m.seedAway, 310), 664, mY + 90);
       });
 
-      // Pie
       ctx.textAlign = 'center';
       ctx.fillStyle = '#94A3B8';
       ctx.font = '600 22px Inter, sans-serif';
@@ -2689,7 +2928,6 @@
         roundRect(ctx, 50, y, 980, 98, 18);
         ctx.fill();
 
-        // Hora + Grupo
         ctx.fillStyle = '#0F172A';
         roundRect(ctx, 66, y + 14, 128, 70, 12);
         ctx.fill();
@@ -2701,14 +2939,12 @@
         ctx.font = '700 17px Inter, sans-serif';
         ctx.fillText(stageTxt.toUpperCase(), 130, y + 74);
 
-        // Local (34px Oswald)
         drawCanvasTeamCrest(ctx, homeT, homeT ? imgCache[homeT.id] : null, 232, y + 49, 24);
         ctx.textAlign = 'left';
         ctx.fillStyle = '#0F172A';
         ctx.font = '700 34px Oswald, sans-serif';
         ctx.fillText(truncateCanvasText(ctx, homeT ? homeT.name : m.seedHome, 295), 268, y + 61);
 
-        // Centro VS
         ctx.textAlign = 'center';
         ctx.fillStyle = '#009EE3';
         roundRect(ctx, 574, y + 25, 76, 48, 12);
@@ -2718,7 +2954,6 @@
         const midTxt = m.status === 'SCHEDULED' ? 'VS' : `${m.homeGoals}-${m.awayGoals}`;
         ctx.fillText(midTxt, 612, y + 58);
 
-        // Visitante (34px Oswald)
         drawCanvasTeamCrest(ctx, awayT, awayT ? imgCache[awayT.id] : null, 688, y + 49, 24);
         ctx.textAlign = 'left';
         ctx.fillStyle = '#0F172A';
@@ -2739,7 +2974,276 @@
     }
 
     // -------------------------------------------------------------------
-    // 13. ACCIONES DEL ADMINISTRADOR (APROBACIÓN, EQUIPOS, RESULTADOS)
+    // 13. GESTOR DE BLOQUES DE HOME Y PREMIOS (ADMIN)
+    // -------------------------------------------------------------------
+    function toggleHomeBlockVisibility(blockId) {
+      const blocks = getHomeBlocksConfig();
+      const target = blocks.find(b => b.id === blockId);
+      if (!target) return;
+      target.enabled = !target.enabled;
+      tournamentData.homeBlocks = blocks.map(b => ({ id: b.id, enabled: b.enabled }));
+      saveTournamentData({ saveMain: true });
+      showToast(target.enabled ? `Bloque "${target.label}" visible en Home` : `Bloque "${target.label}" oculto de Home`, 'info');
+      renderApp();
+    }
+
+    function moveHomeBlockOrder(blockId, direction) {
+      const blocks = getHomeBlocksConfig();
+      const idx = blocks.findIndex(b => b.id === blockId);
+      if (idx === -1) return;
+      const targetIdx = idx + direction;
+      if (targetIdx < 0 || targetIdx >= blocks.length) return;
+
+      const temp = blocks[idx];
+      blocks[idx] = blocks[targetIdx];
+      blocks[targetIdx] = temp;
+
+      tournamentData.homeBlocks = blocks.map(b => ({ id: b.id, enabled: b.enabled }));
+      saveTournamentData({ saveMain: true });
+      showToast('Orden de bloques de Home actualizado', 'success');
+      renderApp();
+    }
+
+    function resetHomeBlocksDefault() {
+      tournamentData.homeBlocks = getDefaultHomeBlocks().map(b => ({ id: b.id, enabled: b.enabled }));
+      saveTournamentData({ saveMain: true });
+      showToast('Orden y visibilidad de Home restablecidos', 'info');
+      renderApp();
+    }
+
+    function setHomeStatsColumns(cols) {
+      const num = Number(cols) === 3 ? 3 : 4;
+      const current = getHomeStatsConfig();
+      const catalog = getStatCardsCatalog();
+      const nextSelected = [...current.selectedIds];
+
+      if (num === 4 && nextSelected.length < 4) {
+        for (const item of catalog) {
+          if (nextSelected.length >= 4) break;
+          if (!nextSelected.includes(item.id)) nextSelected.push(item.id);
+        }
+      }
+
+      tournamentData.homeStatsConfig = {
+        columns: num,
+        selectedIds: nextSelected.slice(0, num),
+        customCards: current.customCards
+      };
+      saveTournamentData({ saveMain: true });
+      showToast(`Indicadores configurados en esquema de ${num} tarjetas`, 'success');
+      renderApp();
+    }
+
+    function setHomeStatsSlotCard(slotIndex, newCardId) {
+      const current = getHomeStatsConfig();
+      const nextSelected = [...current.selectedIds];
+      const existingIdx = nextSelected.indexOf(newCardId);
+
+      if (existingIdx !== -1 && existingIdx !== slotIndex) {
+        const prevCardId = nextSelected[slotIndex];
+        nextSelected[slotIndex] = newCardId;
+        nextSelected[existingIdx] = prevCardId;
+      } else {
+        nextSelected[slotIndex] = newCardId;
+      }
+
+      tournamentData.homeStatsConfig = {
+        columns: current.columns,
+        selectedIds: nextSelected.slice(0, current.columns),
+        customCards: current.customCards
+      };
+      saveTournamentData({ saveMain: true });
+      showToast('Tarjeta actualizada en Indicadores Rápidos', 'success');
+      renderApp();
+    }
+
+    function toggleHomeStatCard(cardId) {
+      const current = getHomeStatsConfig();
+      const nextSelected = [...current.selectedIds];
+      const idx = nextSelected.indexOf(cardId);
+
+      if (idx !== -1) {
+        if (nextSelected.length <= 1) return;
+        const catalog = getStatCardsCatalog();
+        const replacement = catalog.find(c => !nextSelected.includes(c.id));
+        if (replacement) {
+          nextSelected[idx] = replacement.id;
+        }
+      } else {
+        if (nextSelected.length < current.columns) {
+          nextSelected.push(cardId);
+        } else {
+          nextSelected[current.columns - 1] = cardId;
+        }
+      }
+
+      tournamentData.homeStatsConfig = {
+        columns: current.columns,
+        selectedIds: nextSelected.slice(0, current.columns),
+        customCards: current.customCards
+      };
+      saveTournamentData({ saveMain: true });
+      renderApp();
+    }
+
+    function moveHomeStatCardOrder(slotIndex, direction) {
+      const current = getHomeStatsConfig();
+      const targetIdx = slotIndex + direction;
+      if (targetIdx < 0 || targetIdx >= current.selectedIds.length) return;
+
+      const nextSelected = [...current.selectedIds];
+      const tmp = nextSelected[slotIndex];
+      nextSelected[slotIndex] = nextSelected[targetIdx];
+      nextSelected[targetIdx] = tmp;
+
+      tournamentData.homeStatsConfig = {
+        columns: current.columns,
+        selectedIds: nextSelected,
+        customCards: current.customCards
+      };
+      saveTournamentData({ saveMain: true });
+      renderApp();
+    }
+
+    function addCustomHomeStatCard(e) {
+      e.preventDefault();
+      const label = (document.getElementById('custom-stat-label')?.value || '').trim();
+      const value = (document.getElementById('custom-stat-value')?.value || '').trim();
+      const subtitle = (document.getElementById('custom-stat-sub')?.value || '').trim();
+      const color = document.getElementById('custom-stat-color')?.value || 'text-[#0F172A]';
+
+      if (!label || !value) {
+        showToast('Completá el título y el dato destacado de la tarjeta', 'error');
+        return;
+      }
+
+      const current = getHomeStatsConfig();
+      const newId = 'stat_custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+      const nextCustom = [...current.customCards, { id: newId, label, value, subtitle, color }];
+      const nextSelected = [...current.selectedIds];
+      nextSelected[current.columns - 1] = newId;
+
+      tournamentData.homeStatsConfig = {
+        columns: current.columns,
+        selectedIds: nextSelected.slice(0, current.columns),
+        customCards: nextCustom
+      };
+      saveTournamentData({ saveMain: true });
+      showToast('Tarjeta personalizada agregada a Indicadores Rápidos', 'success');
+      renderApp();
+    }
+
+    function deleteCustomHomeStatCard(cardId) {
+      const current = getHomeStatsConfig();
+      const nextCustom = current.customCards.filter(c => c.id !== cardId);
+      const nextSelected = current.selectedIds.filter(id => id !== cardId);
+
+      tournamentData.homeStatsConfig = {
+        columns: current.columns,
+        selectedIds: nextSelected,
+        customCards: nextCustom
+      };
+      // Normalizar para completar el hueco si estaba activa
+      tournamentData.homeStatsConfig = getHomeStatsConfig();
+      saveTournamentData({ saveMain: true });
+      showToast('Tarjeta personalizada eliminada', 'info');
+      renderApp();
+    }
+
+    function resetHomeStatsConfigDefault() {
+      tournamentData.homeStatsConfig = getDefaultHomeStatsConfig();
+      saveTournamentData({ saveMain: true });
+      showToast('Indicadores rápidos restablecidos (4 tarjetas por defecto)', 'info');
+      renderApp();
+    }
+
+    function addTournamentPrize(e) {
+      e.preventDefault();
+      const placeInput = document.getElementById('new-prize-place');
+      const titleInput = document.getElementById('new-prize-title');
+      const descInput = document.getElementById('new-prize-desc');
+
+      const title = (titleInput?.value || '').trim();
+      if (!title) {
+        showToast('Ingresá el título del premio', 'error');
+        return;
+      }
+
+      if (!Array.isArray(tournamentData.prizes)) {
+        tournamentData.prizes = [];
+      }
+
+      const defaultPlace = `${tournamentData.prizes.length + 1}° Puesto`;
+      const place = (placeInput?.value || '').trim() || defaultPlace;
+      const description = (descInput?.value || '').trim();
+
+      tournamentData.prizes.push({
+        id: 'prize_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        place,
+        title,
+        description,
+        icon: uiState.pendingPrizeIcon || '🏆',
+        imageUrl: uiState.pendingPrizePhoto || null
+      });
+
+      uiState.pendingPrizePhoto = null;
+      uiState.pendingPrizeIcon = '🏆';
+      saveTournamentData({ saveMain: true });
+      showToast('Premio agregado y publicado en Home', 'success');
+      renderApp();
+    }
+
+    function updateTournamentPrizeField(prizeId, field, value) {
+      const prize = (tournamentData.prizes || []).find(p => p.id === prizeId);
+      if (!prize) return;
+      prize[field] = String(value || '').trim();
+      saveTournamentData({ saveMain: true });
+      showToast('Premio actualizado', 'success');
+      renderApp();
+    }
+
+    function clearPrizeImage(prizeId) {
+      const prize = (tournamentData.prizes || []).find(p => p.id === prizeId);
+      if (!prize) return;
+      prize.imageUrl = null;
+      saveTournamentData({ saveMain: true });
+      showToast('Imagen del premio quitada', 'info');
+      renderApp();
+    }
+
+    function movePrizeOrder(prizeId, direction) {
+      const prizes = tournamentData.prizes || [];
+      const idx = prizes.findIndex(p => p.id === prizeId);
+      if (idx === -1) return;
+      const targetIdx = idx + direction;
+      if (targetIdx < 0 || targetIdx >= prizes.length) return;
+
+      const temp = prizes[idx];
+      prizes[idx] = prizes[targetIdx];
+      prizes[targetIdx] = temp;
+
+      saveTournamentData({ saveMain: true });
+      renderApp();
+    }
+
+    function deleteTournamentPrize(prizeId) {
+      const prize = (tournamentData.prizes || []).find(p => p.id === prizeId);
+      if (!prize) return;
+      openConfirmModal(
+        'Eliminar Premio',
+        `¿Confirmás eliminar el premio "${prize.title}"?`,
+        () => {
+          tournamentData.prizes = (tournamentData.prizes || []).filter(p => p.id !== prizeId);
+          if (uiState.editingPrizeId === prizeId) uiState.editingPrizeId = null;
+          saveTournamentData({ saveMain: true });
+          showToast('Premio eliminado', 'info');
+          renderApp();
+        }
+      );
+    }
+
+    // -------------------------------------------------------------------
+    // 14. ACCIONES DEL ADMINISTRADOR (APROBACIÓN, EQUIPOS, RESULTADOS)
     // -------------------------------------------------------------------
     function updatePaymentAlias(newAlias) {
       const clean = (newAlias || '').trim();
@@ -3286,7 +3790,13 @@
         'Se borrarán todos los equipos, inscripciones y resultados, dejando el torneo en blanco con el fixture precargado. ¿Continuar?',
         () => {
           const oldIds = tournamentData.teams.map(t => t.id);
+          const preservedPrizes = Array.isArray(tournamentData.prizes) ? tournamentData.prizes : [];
+          const preservedBlocks = getHomeBlocksConfig().map(b => ({ id: b.id, enabled: b.enabled }));
+          const preservedStats = getHomeStatsConfig();
           tournamentData = createInitialData();
+          tournamentData.prizes = preservedPrizes;
+          tournamentData.homeBlocks = preservedBlocks;
+          tournamentData.homeStatsConfig = preservedStats;
           oldIds.forEach(id => {
             if (currentUser && db) deleteDoc(getTeamDocRef(id)).catch(() => {});
           });
@@ -3320,6 +3830,9 @@
             throw new Error('Formato inválido');
           }
           tournamentData = parsed;
+          if (!Array.isArray(tournamentData.prizes)) tournamentData.prizes = [];
+          if (!Array.isArray(tournamentData.homeBlocks)) tournamentData.homeBlocks = getDefaultHomeBlocks();
+          if (!tournamentData.homeStatsConfig) tournamentData.homeStatsConfig = getDefaultHomeStatsConfig();
           syncKnockoutBracket();
           saveTournamentData({ saveMain: true, saveAllTeams: true });
           showToast('Datos importados correctamente', 'success');
@@ -3332,7 +3845,7 @@
     }
 
     // -------------------------------------------------------------------
-    // 14. RENDERIZADO DE VISTAS PÚBLICAS (HOME, INSCRIPCIÓN, POSICIONES, ETC.)
+    // 15. RENDERIZADO DE VISTAS PÚBLICAS (HOME MODULAR + PREMIOS, ETC.)
     // -------------------------------------------------------------------
     function renderNavigation() {
       const nav = document.getElementById('main-nav');
@@ -3371,6 +3884,72 @@
       }).join('');
     }
 
+    function renderHomePrizesSection() {
+      const prizes = Array.isArray(tournamentData.prizes) ? tournamentData.prizes : [];
+
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+          <div class="bg-[#0F172A] text-white px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-[#009EE3]">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-[#009EE3] text-white font-sport font-bold text-lg flex items-center justify-center shrink-0">🏆</span>
+              <div>
+                <h3 class="font-sport text-xl sm:text-2xl font-bold uppercase tracking-wide">Premios Oficiales</h3>
+                <p class="text-[11px] text-sky-200">Reconocimientos y distinciones de la Copa Centenario 2026</p>
+              </div>
+            </div>
+            ${prizes.length > 0 ? `
+              <span class="self-start sm:self-center px-3 py-1 rounded-full text-[11px] font-bold bg-white/10 text-sky-200">
+                ${prizes.length} ${prizes.length === 1 ? 'premio en disputa' : 'premios en disputa'}
+              </span>
+            ` : ''}
+          </div>
+
+          <div class="p-5">
+            ${prizes.length === 0
+              ? `<div class="p-6 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-center space-y-1.5">
+                  <p class="font-bold text-sm text-slate-700">Los premios oficiales se anunciarán próximamente</p>
+                  <p class="text-xs text-slate-500">La organización publicará aquí los trofeos e incentivos para los ganadores.</p>
+                </div>`
+              : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  ${prizes.map((pr, idx) => {
+                    const isFirst = idx === 0;
+                    return `
+                      <div class="rounded-2xl border ${isFirst ? 'border-2 border-[#009EE3] bg-gradient-to-b from-[#E0F5FE]/40 to-white' : 'border-slate-200 bg-slate-50/70'} p-4 flex flex-col justify-between gap-3 shadow-2xs">
+                        <div class="space-y-3">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide ${isFirst ? 'bg-[#009EE3] text-white' : 'bg-[#0F172A] text-white'}">
+                              <span>${escapeHtml(pr.icon || '🏆')}</span>
+                              <span>${escapeHtml(pr.place || `${idx + 1}° Puesto`)}</span>
+                            </span>
+                          </div>
+
+                          ${pr.imageUrl ? `
+                            <div class="w-full h-36 rounded-xl bg-white border border-slate-200 p-2 flex items-center justify-center overflow-hidden">
+                              <img src="${pr.imageUrl}" alt="${escapeHtml(pr.title)}" class="max-h-full max-w-full object-contain rounded-lg" />
+                            </div>
+                          ` : ''}
+
+                          <div class="space-y-1">
+                            <h4 class="font-sport text-xl font-bold uppercase text-slate-900 leading-snug">
+                              ${escapeHtml(pr.title)}
+                            </h4>
+                            ${pr.description ? `
+                              <p class="text-xs text-slate-600 leading-relaxed">
+                                ${escapeHtml(pr.description)}
+                              </p>
+                            ` : ''}
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
     function renderHomeView() {
       const approvedTeams = getApprovedTeams();
       const totalTeams = approvedTeams.length;
@@ -3378,9 +3957,10 @@
       const regOpen = tournamentData.registrationOpen !== false;
       const liveMatches = tournamentData.matches.filter(m => m.status === 'LIVE');
       const nextMatches = tournamentData.matches.filter(m => m.status === 'SCHEDULED').slice(0, 4);
+      const homeBlocks = getHomeBlocksConfig();
 
-      return `
-        <div class="space-y-6">
+      const blockRenderers = {
+        hero: () => `
           <!-- Banner Principal de Invitación a la Inscripción -->
           <div class="bg-gradient-to-br from-[#0F172A] via-[#0C2D48] to-[#0077B6] text-white rounded-3xl p-6 sm:p-9 shadow-xl border-b-4 border-[#009EE3]">
             <div class="max-w-3xl space-y-4">
@@ -3412,31 +3992,33 @@
               </div>
             </div>
           </div>
+        `,
+        stats: () => {
+          const statsCfg = getHomeStatsConfig();
+          const catalog = getStatCardsCatalog();
+          const cardsToRender = statsCfg.selectedIds
+            .slice(0, statsCfg.columns)
+            .map(id => catalog.find(c => c.id === id))
+            .filter(Boolean);
+          const gridColsClass = statsCfg.columns === 3
+            ? 'grid-cols-1 sm:grid-cols-3'
+            : 'grid-cols-2 lg:grid-cols-4';
 
-          <!-- Indicadores Rápidos -->
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-              <span class="text-[11px] font-bold uppercase text-slate-400">Equipos Confirmados</span>
-              <p class="font-sport text-3xl font-bold text-[#0F172A] mt-0.5">${totalTeams} <span class="text-base text-slate-400">/ 15</span></p>
-              <p class="text-[11px] text-slate-500 mt-0.5">${spotsLeft > 0 ? `${spotsLeft} lugares disponibles` : 'Cupo completo'}</p>
+          return `
+            <!-- Indicadores Rápidos (${statsCfg.columns} Tarjetas) -->
+            <div class="grid ${gridColsClass} gap-3 sm:gap-4">
+              ${cardsToRender.map(card => `
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+                  <span class="text-[11px] font-bold uppercase text-slate-400">${escapeHtml(card.label)}</span>
+                  <p class="font-sport text-3xl font-bold ${card.valueColor || 'text-[#0F172A]'} mt-0.5">${card.valueHtml}</p>
+                  ${card.subtitle ? `<p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(card.subtitle)}</p>` : ''}
+                </div>
+              `).join('')}
             </div>
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-              <span class="text-[11px] font-bold uppercase text-slate-400">Inicio del Torneo</span>
-              <p class="font-sport text-3xl font-bold text-[#0077B6] mt-0.5">Sáb 08:00</p>
-              <p class="text-[11px] text-slate-500 mt-0.5">Partidos de 30'</p>
-            </div>
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-              <span class="text-[11px] font-bold uppercase text-slate-400">Formato</span>
-              <p class="font-sport text-3xl font-bold text-[#0F172A] mt-0.5">5 zonas de 3</p>
-              <p class="text-[11px] text-slate-500 mt-0.5">Clasifican los 5 1° + los 3 mejores 2°</p>
-            </div>
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-              <span class="text-[11px] font-bold uppercase text-slate-400">Partidos Programados</span>
-              <p class="font-sport text-3xl font-bold text-emerald-600 mt-0.5">${tournamentData.matches.length}</p>
-              <p class="text-[11px] text-slate-500 mt-0.5">15 de grupos + 7 fase final</p>
-            </div>
-          </div>
-
+          `;
+        },
+        prizes: () => renderHomePrizesSection(),
+        matches: () => `
           <!-- Partidos En Vivo o Próximos -->
           <div class="space-y-3">
             <div class="flex items-center justify-between">
@@ -3451,7 +4033,8 @@
               ${(liveMatches.length > 0 ? liveMatches : nextMatches).map(m => renderMatchCard(m)).join('')}
             </div>
           </div>
-
+        `,
+        teams: () => `
           <!-- Equipos Participantes Confirmados -->
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
@@ -3484,6 +4067,21 @@
                 </div>`
             }
           </div>
+        `
+      };
+
+      const activeSectionsHtml = homeBlocks
+        .filter(b => b.enabled && typeof blockRenderers[b.id] === 'function')
+        .map(b => blockRenderers[b.id]())
+        .join('');
+
+      return `
+        <div class="space-y-6">
+          ${activeSectionsHtml || `
+            <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
+              Todos los bloques de la portada están ocultos desde el panel de administración.
+            </div>
+          `}
         </div>
       `;
     }
@@ -4427,14 +5025,474 @@
     }
 
     // -------------------------------------------------------------------
-    // 15. PANEL DE ADMINISTRACIÓN / PLANILLEROS
+    // 16. PANEL DE ADMINISTRACIÓN / PLANILLEROS
     // -------------------------------------------------------------------
     function renderAdminView() {
       const pendingTeams = getPendingTeams();
       const approvedTeams = getApprovedTeams();
       let subContentHtml = '';
 
-      if (uiState.adminSubTab === 'sorteo') {
+      if (uiState.adminSubTab === 'home') {
+        const homeBlocks = getHomeBlocksConfig();
+        const statsCfg = getHomeStatsConfig();
+        const statsCatalog = getStatCardsCatalog();
+        const prizes = Array.isArray(tournamentData.prizes) ? tournamentData.prizes : [];
+        const iconChoices = ['🏆', '🥈', '🥉', '⚽', '🧤', '👕', '🥩', '💰', '🎁'];
+
+        subContentHtml = `
+          <div class="space-y-6">
+            <!-- 1. Gestor Interno de Bloques de la Home -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-[#0077B6]">Estructura y Visibilidad de Portada</span>
+                  <h3 class="font-sport text-2xl font-bold uppercase text-slate-900">Gestor de Bloques de Home</h3>
+                  <p class="text-xs text-slate-500">Activá, ocultá o reordená las secciones que ven los visitantes al ingresar a la página principal.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onclick="navigateToTab(null, 'inicio')"
+                    class="px-3.5 py-2 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold text-xs"
+                  >
+                    👁️ Ver Home en Vivo
+                  </button>
+                  <button
+                    type="button"
+                    onclick="resetHomeBlocksDefault()"
+                    class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs"
+                  >
+                    Restablecer Orden
+                  </button>
+                </div>
+              </div>
+
+              <div class="space-y-2.5">
+                ${homeBlocks.map((b, idx) => `
+                  <div class="p-3.5 rounded-2xl border ${b.enabled ? 'border-slate-200 bg-slate-50/70' : 'border-slate-200 bg-slate-100/60 opacity-75'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                      <span class="w-7 h-7 rounded-lg bg-[#0F172A] text-white font-sport font-bold text-sm flex items-center justify-center shrink-0 mt-0.5">
+                        ${idx + 1}
+                      </span>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="font-bold text-sm text-slate-900">${escapeHtml(b.label)}</span>
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${b.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+                            ${b.enabled ? 'Visible' : 'Oculto'}
+                          </span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(b.description)}</p>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                      <button
+                        type="button"
+                        onclick="moveHomeBlockOrder('${b.id}', -1)"
+                        ${idx === 0 ? 'disabled' : ''}
+                        title="Subir bloque"
+                        class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-35 text-xs font-extrabold text-slate-700"
+                      >
+                        ⬆️
+                      </button>
+                      <button
+                        type="button"
+                        onclick="moveHomeBlockOrder('${b.id}', 1)"
+                        ${idx === homeBlocks.length - 1 ? 'disabled' : ''}
+                        title="Bajar bloque"
+                        class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-35 text-xs font-extrabold text-slate-700"
+                      >
+                        ⬇️
+                      </button>
+                      <button
+                        type="button"
+                        onclick="toggleHomeBlockVisibility('${b.id}')"
+                        class="px-3.5 py-1.5 rounded-xl font-bold text-xs transition-colors ${
+                          b.enabled
+                            ? 'bg-[#0F172A] hover:bg-slate-800 text-white'
+                            : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                        }"
+                      >
+                        ${b.enabled ? 'Ocultar' : 'Mostrar'}
+                      </button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- 2. Configuración de Indicadores Rápidos (Esquema de 3 o 4 Tarjetas) -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-[#0077B6]">Bloque de Métricas y Datos Clave</span>
+                  <h3 class="font-sport text-2xl font-bold uppercase text-slate-900">Indicadores Rápidos (3 o 4 Tarjetas)</h3>
+                  <p class="text-xs text-slate-500">Elegí si querés mostrar una fila de 3 o 4 tarjetas y seleccioná qué dato ocupa cada posición.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                    <button
+                      type="button"
+                      onclick="setHomeStatsColumns(3)"
+                      class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+                        statsCfg.columns === 3
+                          ? 'bg-[#009EE3] text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }"
+                    >
+                      3 Tarjetas
+                    </button>
+                    <button
+                      type="button"
+                      onclick="setHomeStatsColumns(4)"
+                      class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+                        statsCfg.columns === 4
+                          ? 'bg-[#009EE3] text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }"
+                    >
+                      4 Tarjetas
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onclick="resetHomeStatsConfigDefault()"
+                    class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs"
+                  >
+                    Restablecer
+                  </button>
+                </div>
+              </div>
+
+              <!-- Vista Previa y Selector por Posición -->
+              <div class="grid grid-cols-1 ${statsCfg.columns === 3 ? 'md:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4'} gap-3">
+                ${statsCfg.selectedIds.slice(0, statsCfg.columns).map((selectedId, idx) => {
+                  const cardObj = statsCatalog.find(c => c.id === selectedId) || statsCatalog[0];
+                  return `
+                    <div class="p-3.5 rounded-2xl border-2 border-[#009EE3]/40 bg-slate-50/80 space-y-2.5 flex flex-col justify-between">
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="px-2 py-0.5 rounded-md bg-[#0F172A] text-white font-sport text-xs font-bold">
+                          Tarjeta #${idx + 1}
+                        </span>
+                        <div class="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onclick="moveHomeStatCardOrder(${idx}, -1)"
+                            ${idx === 0 ? 'disabled' : ''}
+                            title="Mover a la izquierda"
+                            class="px-2 py-1 rounded-md bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-35 text-[11px] font-bold"
+                          >
+                            ◀
+                          </button>
+                          <button
+                            type="button"
+                            onclick="moveHomeStatCardOrder(${idx}, 1)"
+                            ${idx === statsCfg.columns - 1 ? 'disabled' : ''}
+                            title="Mover a la derecha"
+                            class="px-2 py-1 rounded-md bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-35 text-[11px] font-bold"
+                          >
+                            ▶
+                          </button>
+                        </div>
+                      </div>
+
+                      <select
+                        onchange="setHomeStatsSlotCard(${idx}, this.value)"
+                        class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900"
+                      >
+                        ${statsCatalog.map(opt => `
+                          <option value="${opt.id}" ${opt.id === cardObj.id ? 'selected' : ''}>
+                            ${escapeHtml(opt.label)} (${escapeHtml(opt.previewValue)})
+                          </option>
+                        `).join('')}
+                      </select>
+
+                      <div class="bg-white rounded-xl border border-slate-200 p-3">
+                        <span class="text-[10px] font-bold uppercase text-slate-400">${escapeHtml(cardObj.label)}</span>
+                        <p class="font-sport text-2xl font-bold ${cardObj.valueColor || 'text-[#0F172A]'} mt-0.5">${cardObj.valueHtml}</p>
+                        ${cardObj.subtitle ? `<p class="text-[11px] text-slate-500 mt-0.5 truncate">${escapeHtml(cardObj.subtitle)}</p>` : ''}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <!-- Catálogo Rápido de Tarjetas Disponibles -->
+              <div class="space-y-2">
+                <span class="block text-xs font-extrabold uppercase text-slate-700">Catálogo de Tarjetas (Clic para incluir o cambiar):</span>
+                <div class="flex flex-wrap gap-2">
+                  ${statsCatalog.map(opt => {
+                    const activePos = statsCfg.selectedIds.indexOf(opt.id);
+                    const isSelected = activePos !== -1;
+                    return `
+                      <div class="inline-flex items-center rounded-xl border ${
+                        isSelected
+                          ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
+                          : 'border-slate-300 bg-white text-slate-700 hover:bg-[#E0F5FE]/60'
+                      } text-xs font-bold overflow-hidden">
+                        <button
+                          type="button"
+                          onclick="toggleHomeStatCard('${opt.id}')"
+                          class="px-3 py-1.5 flex items-center gap-1.5 text-left"
+                        >
+                          <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-extrabold">
+                            ${isSelected ? `#${activePos + 1}` : '+'}
+                          </span>
+                          <span>${escapeHtml(opt.label)}</span>
+                          <span class="text-[11px] opacity-75">(${escapeHtml(opt.previewValue)})</span>
+                        </button>
+                        ${opt.isCustom ? `
+                          <button
+                            type="button"
+                            onclick="deleteCustomHomeStatCard('${opt.id}')"
+                            title="Eliminar tarjeta personalizada"
+                            class="px-2 py-1.5 border-l border-slate-200 text-red-600 hover:bg-red-100 font-extrabold"
+                          >
+                            ✕
+                          </button>
+                        ` : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- Crear Tarjeta Personalizada -->
+              <form onsubmit="addCustomHomeStatCard(event)" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end text-xs">
+                <div class="sm:col-span-3">
+                  <label class="block font-bold text-slate-700 mb-1">Título Superior</label>
+                  <input id="custom-stat-label" type="text" placeholder="Ej: Entrada General" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold" />
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="block font-bold text-slate-700 mb-1">Dato Grande</label>
+                  <input id="custom-stat-value" type="text" placeholder="Ej: Libre y Gratuita" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold" />
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="block font-bold text-slate-700 mb-1">Subtítulo (Opcional)</label>
+                  <input id="custom-stat-sub" type="text" placeholder="Ej: Para socios y familias" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-medium" />
+                </div>
+                <div class="sm:col-span-3 flex gap-2">
+                  <select id="custom-stat-color" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                    <option value="text-[#0F172A]">Azul Oscuro</option>
+                    <option value="text-[#0077B6]">Celeste CAT</option>
+                    <option value="text-emerald-600">Verde</option>
+                  </select>
+                  <button type="submit" class="flex-1 px-3 py-2 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white font-bold whitespace-nowrap">
+                    + Crear
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- 3. Gestor de Premios del Torneo -->
+            <div class="bg-white rounded-2xl border-2 border-[#009EE3] p-5 shadow-2xs space-y-5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-[#0077B6]">Premiación Copa Centenario 2026</span>
+                  <h3 class="font-sport text-2xl font-bold uppercase text-slate-900">Cargar y Administrar Premios (${prizes.length})</h3>
+                  <p class="text-xs text-slate-500">Cargá los premios por puesto o mención especial (ej. Campeón, Subcampeón, Goleador). Se muestran automáticamente en el bloque de Premios en Home.</p>
+                </div>
+              </div>
+
+              <!-- Formulario para Agregar Nuevo Premio -->
+              <form onsubmit="addTournamentPrize(event)" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
+                <span class="block font-extrabold uppercase text-slate-800">+ Nuevo Premio</span>
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <div class="sm:col-span-4">
+                    <label class="block font-bold text-slate-700 mb-1">Puesto o Categoría</label>
+                    <input
+                      id="new-prize-place"
+                      type="text"
+                      placeholder="Ej: 1° Puesto • Campeón"
+                      class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-900"
+                    />
+                    <div class="flex flex-wrap gap-1 mt-1.5">
+                      ${['1° Puesto', '2° Puesto', '3° Puesto', 'Goleador', 'Valla Menos Vencida'].map(preset => `
+                        <button
+                          type="button"
+                          onclick="document.getElementById('new-prize-place').value='${preset}'"
+                          class="px-2 py-0.5 rounded-md bg-white border border-slate-300 hover:bg-[#E0F5FE] text-[10px] font-bold text-slate-700"
+                        >
+                          ${preset}
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+
+                  <div class="sm:col-span-5">
+                    <label class="block font-bold text-slate-700 mb-1">Premio / Título Principal *</label>
+                    <input
+                      id="new-prize-title"
+                      type="text"
+                      required
+                      placeholder="Ej: Trofeo Copa Centenario + Juego de Camisetas"
+                      class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-900"
+                    />
+                  </div>
+
+                  <div class="sm:col-span-3">
+                    <label class="block font-bold text-slate-700 mb-1">Ícono / Medalla</label>
+                    <div class="flex flex-wrap gap-1">
+                      ${iconChoices.map(ic => `
+                        <button
+                          type="button"
+                          onclick="uiState.pendingPrizeIcon='${ic}'; renderApp();"
+                          class="w-8 h-8 rounded-lg border text-base flex items-center justify-center ${
+                            (uiState.pendingPrizeIcon || '🏆') === ic
+                              ? 'border-[#009EE3] bg-[#E0F5FE] ring-2 ring-[#009EE3]/40'
+                              : 'border-slate-300 bg-white hover:bg-slate-100'
+                          }"
+                        >
+                          ${ic}
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                  <div class="sm:col-span-7">
+                    <label class="block font-bold text-slate-700 mb-1">Descripción o Detalle Adicional (Opcional)</label>
+                    <input
+                      id="new-prize-desc"
+                      type="text"
+                      placeholder="Ej: Incluye medallas para todo el plantel y asado en el club"
+                      class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white font-medium text-slate-900"
+                    />
+                  </div>
+
+                  <div class="sm:col-span-5 flex flex-wrap items-center justify-end gap-2 pt-4 sm:pt-5">
+                    <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 font-bold text-slate-700 inline-flex items-center gap-1.5">
+                      📷 ${uiState.pendingPrizePhoto ? 'Foto cargada ✓' : 'Imagen (Opcional)'}
+                      <input type="file" accept="image/*" class="hidden" onchange="startImageUpload(event, 'prizeImage')" />
+                    </label>
+                    ${uiState.pendingPrizePhoto ? `
+                      <button type="button" onclick="uiState.pendingPrizePhoto=null; renderApp();" class="px-2.5 py-2 rounded-xl bg-red-50 text-red-600 font-bold">
+                        ✕
+                      </button>
+                    ` : ''}
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-2xs">
+                      + Guardar Premio
+                    </button>
+                  </div>
+                </div>
+              </form>
+
+              <!-- Listado de Premios Cargados -->
+              ${prizes.length === 0
+                ? `<div class="p-6 rounded-2xl border border-dashed border-slate-300 text-center text-xs text-slate-500">
+                    Todavía no cargaste premios. Usá el formulario de arriba para agregar el 1° Puesto, 2° Puesto o distinciones especiales.
+                  </div>`
+                : `<div class="space-y-3">
+                    ${prizes.map((pr, idx) => {
+                      const isEditing = uiState.editingPrizeId === pr.id;
+                      return `
+                        <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-3">
+                          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                            <div class="flex items-start gap-3 min-w-0">
+                              <span class="w-10 h-10 rounded-xl bg-[#0F172A] text-white text-xl flex items-center justify-center shrink-0">
+                                ${escapeHtml(pr.icon || '🏆')}
+                              </span>
+                              ${pr.imageUrl ? `
+                                <img src="${pr.imageUrl}" alt="${escapeHtml(pr.title)}" class="w-12 h-12 rounded-xl object-contain border border-slate-200 bg-slate-50 p-0.5 shrink-0" />
+                              ` : ''}
+                              <div class="min-w-0">
+                                <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#E0F5FE] text-[#0077B6] text-[11px] font-extrabold uppercase">
+                                  ${escapeHtml(pr.place || `${idx + 1}° Puesto`)}
+                                </span>
+                                <h4 class="font-sport text-lg font-bold uppercase text-slate-900 mt-0.5">${escapeHtml(pr.title)}</h4>
+                                ${pr.description ? `<p class="text-xs text-slate-600">${escapeHtml(pr.description)}</p>` : ''}
+                              </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-1.5 shrink-0 text-xs">
+                              <button
+                                type="button"
+                                onclick="movePrizeOrder('${pr.id}', -1)"
+                                ${idx === 0 ? 'disabled' : ''}
+                                title="Subir"
+                                class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-35 font-bold"
+                              >
+                                ⬆️
+                              </button>
+                              <button
+                                type="button"
+                                onclick="movePrizeOrder('${pr.id}', 1)"
+                                ${idx === prizes.length - 1 ? 'disabled' : ''}
+                                title="Bajar"
+                                class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-35 font-bold"
+                              >
+                                ⬇️
+                              </button>
+                              <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-[#E0F5FE] text-slate-700 font-bold">
+                                📷 Imagen
+                                <input type="file" accept="image/*" class="hidden" onchange="startImageUpload(event, 'editPrizeImage', '${pr.id}')" />
+                              </label>
+                              ${pr.imageUrl ? `
+                                <button type="button" onclick="clearPrizeImage('${pr.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold">
+                                  Quitar foto
+                                </button>
+                              ` : ''}
+                              <button
+                                type="button"
+                                onclick="uiState.editingPrizeId = ${isEditing ? 'null' : `'${pr.id}'`}; renderApp();"
+                                class="px-3 py-1.5 rounded-lg bg-[#0F172A] text-white font-bold"
+                              >
+                                ${isEditing ? 'Cerrar Edición' : '✏️ Editar'}
+                              </button>
+                              <button
+                                type="button"
+                                onclick="deleteTournamentPrize('${pr.id}')"
+                                class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold"
+                              >
+                                🗑️
+                              </button>
+                            </div>
+                          </div>
+
+                          ${isEditing ? `
+                            <div class="pt-3 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-slate-50 p-3 rounded-xl">
+                              <div>
+                                <label class="block font-bold text-slate-700 mb-1">Puesto / Categoría</label>
+                                <input
+                                  type="text"
+                                  value="${escapeHtml(pr.place || '')}"
+                                  onchange="updateTournamentPrizeField('${pr.id}', 'place', this.value)"
+                                  class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-bold"
+                                />
+                              </div>
+                              <div>
+                                <label class="block font-bold text-slate-700 mb-1">Título del Premio</label>
+                                <input
+                                  type="text"
+                                  value="${escapeHtml(pr.title || '')}"
+                                  onchange="updateTournamentPrizeField('${pr.id}', 'title', this.value)"
+                                  class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-bold"
+                                />
+                              </div>
+                              <div>
+                                <label class="block font-bold text-slate-700 mb-1">Descripción</label>
+                                <input
+                                  type="text"
+                                  value="${escapeHtml(pr.description || '')}"
+                                  onchange="updateTournamentPrizeField('${pr.id}', 'description', this.value)"
+                                  class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-medium"
+                                />
+                              </div>
+                            </div>
+                          ` : ''}
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>`
+              }
+            </div>
+          </div>
+        `;
+      } else if (uiState.adminSubTab === 'sorteo') {
         const unassignedTeams = approvedTeams.filter(t => !t.groupSlot || !ALL_GROUP_SLOTS.includes(t.groupSlot));
         const assignedCount = approvedTeams.filter(t => t.groupSlot && ALL_GROUP_SLOTS.includes(t.groupSlot)).length;
 
@@ -4773,7 +5831,7 @@
                         type="text"
                         value="${escapeHtml(m.pitch)}"
                         onchange="updateMatchScheduleField('${m.id}', 'pitch', this.value)"
-                        class="w-28 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-700"
+                        class="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-700"
                       />
                     </div>
                   </div>
@@ -4971,7 +6029,7 @@
                     </p>
                   </div>
                   <div class="flex flex-wrap gap-2 shrink-0">
-                  ${selectedTeam.delegatePhone ? `
+                    ${selectedTeam.delegatePhone ? `
                       <button type="button" onclick="sendWhatsAppApproval('${selectedTeam.id}')" class="px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-slate-950 font-extrabold">
                         📲 Confirmar por WhatsApp
                       </button>
@@ -5440,6 +6498,7 @@
               { id: 'resultados', label: '⚡ Resultados' },
               { id: 'fixture', label: '📅 Fixture y Horarios' },
               { id: 'equipos', label: pendingTeams.length > 0 ? `🛡️ Equipos y Solicitudes (${pendingTeams.length})` : '🛡️ Equipos, Escudos y Fotos' },
+              { id: 'home', label: '🏠 Home y Premios' },
               { id: 'imagenes', label: '📐 Ajuste de Imágenes' },
               { id: 'controles', label: '⚙️ Alias y Respaldo' }
             ].map(st => `
@@ -5463,7 +6522,7 @@
     }
 
     // -------------------------------------------------------------------
-    // 16. RENDER PRINCIPAL E INICIALIZACIÓN
+    // 17. RENDER PRINCIPAL E INICIALIZACIÓN
     // -------------------------------------------------------------------
     function renderApp() {
       syncKnockoutBracket();
@@ -5552,6 +6611,21 @@
       replayCurrentDrawVideo,
       downloadGroupGraphic,
       downloadDayFixtureGraphic,
+      toggleHomeBlockVisibility,
+      moveHomeBlockOrder,
+      resetHomeBlocksDefault,
+      setHomeStatsColumns,
+      setHomeStatsSlotCard,
+      toggleHomeStatCard,
+      moveHomeStatCardOrder,
+      addCustomHomeStatCard,
+      deleteCustomHomeStatCard,
+      resetHomeStatsConfigDefault,
+      addTournamentPrize,
+      updateTournamentPrizeField,
+      clearPrizeImage,
+      movePrizeOrder,
+      deleteTournamentPrize,
       resetCustomHeaderCrest,
       resetTeamCrest,
       updateGenericCrestProp,
