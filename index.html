@@ -5472,7 +5472,11 @@
       if (headerBtn) headerBtn.innerHTML = renderMainHeaderCrest();
 
       const footerWrap = document.getElementById('footer-crest-wrap');
-      if (footerWrap) footerWrap.innerHTML = renderTemperleyCrestSVG('w-full h-full');
+      if (footerWrap) {
+        footerWrap.innerHTML = tournamentData.customHeaderCrestUrl
+          ? `<img src="${tournamentData.customHeaderCrestUrl}" alt="Escudo Principal" class="w-full h-full object-contain rounded-lg bg-white/10 p-0.5" />`
+          : renderTemperleyCrestSVG('w-full h-full drop-shadow');
+      }
 
       const hasLive = tournamentData.matches.some(m => m.status === 'LIVE');
       const liveBadge = document.getElementById('live-header-badge');
