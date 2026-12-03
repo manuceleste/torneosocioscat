@@ -526,7 +526,7 @@
       }
       const delegateName = (team.delegateName || 'Delegado').trim();
       const teamCodeTxt = team.code ? ` (${team.code})` : '';
-      const msg = `¡Hola ${delegateName}! 👋 Te confirmamos desde la organización de la *Copa Centenario - Club Atlético Temperley* que verificamos los datos y el comprobante de transferencia. ¡El equipo *${team.name}*${teamCodeTxt} ya está *ACEPTADO Y CONFIRMADO* para jugar el torneo! ⚽💙🤍`;
+      const msg = `¡Hola ${delegateName}! Te confirmamos desde la organización de la *Copa Centenario - Club Atlético Temperley* que verificamos los datos y el comprobante de transferencia. ¡El equipo *${team.name}*${teamCodeTxt} ya está *CONFIRMADO* para jugar el torneo!`;
       const url = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
       window.open(url, '_blank', 'noopener,noreferrer');
     }
