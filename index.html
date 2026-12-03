@@ -492,6 +492,45 @@
     // -------------------------------------------------------------------
     // 4. UTILIDADES Y COMPONENTES VISUALES
     // -------------------------------------------------------------------
+    function formatPhoneForWhatsApp(rawPhone) {
+      let digits = String(rawPhone || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('00')) digits = digits.slice(2);
+      if (digits.startsWith('0')) digits = digits.slice(1);
+      if (digits.startsWith('549') && digits.length >= 12) return digits;
+      if (digits.startsWith('54') && !digits.startsWith('549')) {
+        let rest = digits.slice(2);
+        if (rest.startsWith('0')) rest = rest.slice(1);
+        if (rest.startsWith('15') && rest.length === 10) rest = '11' + rest.slice(2);
+        return '549' + rest;
+      }
+      if (digits.startsWith('15') && digits.length === 10) {
+        return '54911' + digits.slice(2);
+      }
+      if (digits.length === 10) {
+        return '549' + digits;
+      }
+      if (digits.length === 8) {
+        return '54911' + digits;
+      }
+      return digits;
+    }
+
+    function sendWhatsAppApproval(teamId) {
+      const team = getTeamById(teamId);
+      if (!team) return;
+      const waPhone = formatPhoneForWhatsApp(team.delegatePhone);
+      if (!waPhone) {
+        showToast('Este equipo no tiene un teléfono / WhatsApp cargado', 'error');
+        return;
+      }
+      const delegateName = (team.delegateName || 'Delegado').trim();
+      const teamCodeTxt = team.code ? ` (${team.code})` : '';
+      const msg = `¡Hola ${delegateName}! 👋 Te confirmamos desde la organización de la *Copa Centenario - Club Atlético Temperley* que verificamos los datos y el comprobante de transferencia. ¡El equipo *${team.name}*${teamCodeTxt} ya está *ACEPTADO Y CONFIRMADO* para jugar el torneo! ⚽💙🤍`;
+      const url = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+    
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
       return String(str)
@@ -4818,6 +4857,15 @@
                             >
                               ✅ Aprobar
                             </button>
+                            ${pt.delegatePhone ? `
+                              <button
+                                type="button"
+                                onclick="sendWhatsAppApproval('${pt.id}')"
+                                class="px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-slate-950 font-extrabold shadow-2xs"
+                              >
+                                📲 Confirmar por WhatsApp
+                              </button>
+                            ` : ''}
                             <button
                               type="button"
                               onclick="rejectTeamRegistration('${pt.id}')"
@@ -4923,6 +4971,11 @@
                     </p>
                   </div>
                   <div class="flex flex-wrap gap-2 shrink-0">
+                  ${selectedTeam.delegatePhone ? `
+                      <button type="button" onclick="sendWhatsAppApproval('${selectedTeam.id}')" class="px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-slate-950 font-extrabold">
+                        📲 Confirmar por WhatsApp
+                      </button>
+                    ` : ''}
                     ${selectedTeam.paymentProofUrl ? `
                       <button type="button" onclick="viewTeamReceiptModal('${selectedTeam.id}')" class="px-3.5 py-2 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white font-bold">
                         🧾 Ver Comprobante
@@ -5502,6 +5555,7 @@
       updatePaymentAlias,
       toggleRegistrationOpen,
       approveTeamRegistration,
+      sendWhatsAppApproval,
       rejectTeamRegistration,
       openTeamRosterPreviewModal,
       viewTeamReceiptModal,
