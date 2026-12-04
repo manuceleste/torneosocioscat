@@ -466,6 +466,7 @@
         customHeaderCrestUrl: null,
         registrationOpen: true,
         paymentAlias: 'COPA.CENTENARIO.CAT',
+        googleSheetWebhookUrl: '',
         prizes: [],
         homeBlocks: getDefaultHomeBlocks(),
         homeStatsConfig: getDefaultHomeStatsConfig(),
@@ -486,6 +487,7 @@
           if (!Array.isArray(parsed.prizes)) parsed.prizes = [];
           if (!Array.isArray(parsed.homeBlocks)) parsed.homeBlocks = getDefaultHomeBlocks();
           if (!parsed.homeStatsConfig) parsed.homeStatsConfig = getDefaultHomeStatsConfig();
+          if (typeof parsed.googleSheetWebhookUrl !== 'string') parsed.googleSheetWebhookUrl = '';
           return parsed;
         }
       } catch (e) {
@@ -611,6 +613,7 @@
               imageSettings: tournamentData.imageSettings,
               registrationOpen: tournamentData.registrationOpen !== false,
               paymentAlias: tournamentData.paymentAlias || 'COPA.CENTENARIO.CAT',
+              googleSheetWebhookUrl: tournamentData.googleSheetWebhookUrl || '',
               prizes: Array.isArray(tournamentData.prizes) ? tournamentData.prizes : [],
               homeBlocks: getHomeBlocksConfig().map(b => ({ id: b.id, enabled: b.enabled })),
               homeStatsConfig: getHomeStatsConfig(),
@@ -694,6 +697,7 @@
               if (data.imageSettings) tournamentData.imageSettings = data.imageSettings;
               if (typeof data.registrationOpen === 'boolean') tournamentData.registrationOpen = data.registrationOpen;
               if (typeof data.paymentAlias === 'string') tournamentData.paymentAlias = data.paymentAlias;
+              if (typeof data.googleSheetWebhookUrl === 'string') tournamentData.googleSheetWebhookUrl = data.googleSheetWebhookUrl;
               if (Array.isArray(data.prizes)) tournamentData.prizes = data.prizes;
               if (Array.isArray(data.homeBlocks)) tournamentData.homeBlocks = data.homeBlocks;
               if (data.homeStatsConfig) tournamentData.homeStatsConfig = data.homeStatsConfig;
@@ -730,6 +734,87 @@
     // -------------------------------------------------------------------
     // 4. UTILIDADES Y COMPONENTES VISUALES
     // -------------------------------------------------------------------
+    function buildGoogleSheetTeamPayload(team, action = 'UPSERT') {
+      if (!team) return null;
+      const players = Array.isArray(team.players) ? team.players : [];
+      const membersCount = players.filter(p => p.isMember).length;
+      return {
+        action,
+        teamId: team.id,
+        teamName: team.name || '',
+        teamCode: team.code || '',
+        statusLabel: team.status === 'PENDING' ? 'Pendiente de aprobación' : 'Aprobado',
+        groupSlot: team.groupSlot || 'Sin asignar',
+        delegateName: team.delegateName || '',
+        delegatePhone: team.delegatePhone || '',
+        delegateMemberId: team.delegateMemberId || '',
+        playersCount: players.length,
+        membersCount,
+        totalFee: team.totalFee || BASE_INSCRIPTION_FEE
+      };
+    }
+
+    async function syncTeamToGoogleSheet(team, action = 'UPSERT') {
+      const url = (tournamentData.googleSheetWebhookUrl || '').trim();
+      if (!url || !team) return;
+      const item = buildGoogleSheetTeamPayload(team, action);
+      if (!item) return;
+
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ teams: [item] })
+        });
+      } catch (err) {
+        console.warn('No se pudo sincronizar con Google Sheets:', err);
+      }
+    }
+
+    async function syncAllTeamsToGoogleSheet(manualClick = false) {
+      const url = (tournamentData.googleSheetWebhookUrl || '').trim();
+      if (!url) {
+        if (manualClick) showToast('Primero pegá y guardá la URL de Google Apps Script', 'error');
+        return;
+      }
+
+      const items = tournamentData.teams
+        .map(t => buildGoogleSheetTeamPayload(t, 'UPSERT'))
+        .filter(Boolean);
+
+      if (items.length === 0) {
+        if (manualClick) showToast('No hay equipos cargados para sincronizar', 'info');
+        return;
+      }
+
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ teams: items })
+        });
+        if (manualClick) {
+          showToast(`Se enviaron ${items.length} equipo(s) a tu Google Sheet`, 'success');
+        }
+      } catch (err) {
+        console.warn('Error sincronizando equipos con Google Sheets:', err);
+        if (manualClick) showToast('Error al conectar con Google Sheets', 'error');
+      }
+    }
+
+    function updateGoogleSheetWebhookUrl(rawUrl) {
+      const clean = String(rawUrl || '').trim();
+      if (clean && !clean.startsWith('https://script.google.com/')) {
+        showToast('La URL debe empezar con https://script.google.com/...', 'error');
+        return;
+      }
+      tournamentData.googleSheetWebhookUrl = clean;
+      saveTournamentData({ saveMain: true });
+      showToast(clean ? 'Conexión con Google Sheets guardada' : 'URL de Google Sheets eliminada', 'success');
+      renderApp();
+    }
     function formatPhoneForWhatsApp(rawPhone) {
       let digits = String(rawPhone || '').replace(/\D/g, '');
       if (!digits) return '';
@@ -2186,6 +2271,7 @@
       tournamentData.teams.push(newTeam);
       saveTournamentData({ saveMain: false, teamId: newTeam.id });
 
+      syncTeamToGoogleSheet(newTeam, 'UPSERT');
       uiState.regSubmittedTeam = newTeam;
       uiState.regDraft = createEmptyRegDraft();
       showToast('Solicitud de inscripción enviada para aprobación', 'success');
@@ -3273,6 +3359,7 @@
       }
       team.status = 'APPROVED';
       saveTournamentData({ saveMain: false, teamId: team.id });
+      syncTeamToGoogleSheet(team, 'UPSERT');
       showToast(`¡${team.name} fue aprobado e incorporado al torneo!`, 'success');
       renderApp();
     }
@@ -3286,6 +3373,7 @@
         () => {
           tournamentData.teams = tournamentData.teams.filter(t => t.id !== teamId);
           saveTournamentData({ saveMain: false, deletedTeamId: teamId });
+          syncTeamToGoogleSheet(team, 'DELETE');
           showToast('Solicitud rechazada y eliminada', 'info');
           renderApp();
         }
@@ -3462,6 +3550,7 @@
           uiState.adminSelectedTeamId = tournamentData.teams[0]?.id || '';
           syncKnockoutBracket();
           saveTournamentData({ saveMain: true, deletedTeamId: teamId });
+          syncTeamToGoogleSheet(team, 'DELETE');
           showToast('Equipo eliminado', 'info');
           renderApp();
         }
@@ -6456,6 +6545,33 @@
                 </button>
               </div>
             </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3 md:col-span-2">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-sport text-xl font-bold uppercase text-slate-900">📊 Conexión Automática con Google Sheets</h3>
+                  <p class="text-xs text-slate-500">Pegá la URL de tu Google Apps Script para actualizar los datos de los representantes en tiempo real.</p>
+                </div>
+                <span class="self-start px-3 py-1 rounded-full text-xs font-bold ${tournamentData.googleSheetWebhookUrl ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
+                  ${tournamentData.googleSheetWebhookUrl ? '🟢 Conectado' : '⚪ Sin configurar'}
+                </span>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-2 text-xs">
+                <input
+                  id="admin-gsheet-url-input"
+                  type="url"
+                  value="${escapeHtml(tournamentData.googleSheetWebhookUrl || '')}"
+                  placeholder="https://script.google.com/macros/s/.../exec"
+                  class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 font-medium text-slate-900"
+                />
+                <button type="button" onclick="updateGoogleSheetWebhookUrl(document.getElementById('admin-gsheet-url-input').value)" class="px-4 py-2.5 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold">
+                  Guardar URL
+                </button>
+                <button type="button" onclick="syncAllTeamsToGoogleSheet(true)" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+                  📤 Sincronizar equipos actuales
+                </button>
+              </div>
+            </div>
           </div>
         `;
       }
@@ -6631,6 +6747,8 @@
       updateGenericCrestProp,
       clearPlayerPhoto,
       updatePaymentAlias,
+      updateGoogleSheetWebhookUrl,
+      syncAllTeamsToGoogleSheet,
       toggleRegistrationOpen,
       approveTeamRegistration,
       sendWhatsAppApproval,
