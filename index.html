@@ -149,7 +149,7 @@
       'A2', 'B2', 'C2', 'D2', 'E2',
       'A3', 'B3', 'C3', 'D3', 'E3'
     ];
-    const VALID_PUBLIC_TABS = ['inicio', 'inscripcion', 'posiciones', 'fixture', 'fase-final', 'goleadores'];
+    const VALID_PUBLIC_TABS = ['inicio', 'inscripcion', 'posiciones', 'fixture', 'fase-final', 'goleadores', 'tarjetas'];
     const LOCAL_STORAGE_KEY = 'copa_centenario_cat_v2';
 
     const BASE_INSCRIPTION_FEE = 500000;
@@ -220,17 +220,18 @@
         homePen: null,
         awayPen: null,
         status: 'SCHEDULED',
-        goalEvents: []
+        goalEvents: [],
+        cardEvents: []
       }));
 
       const knockoutMatches = [
-        { id: 'qf1', stage: 'QF', label: 'Cuartos 1', seedHome: '1° Grupo A', seedAway: '3° Mejor Segundo', day: 'Domingo', time: '10:00', pitch: 'Cancha 1', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [] },
-        { id: 'qf2', stage: 'QF', label: 'Cuartos 2', seedHome: '1° Grupo B', seedAway: '2° Mejor Segundo', day: 'Domingo', time: '10:45', pitch: 'Cancha 1', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [] },
-        { id: 'qf3', stage: 'QF', label: 'Cuartos 3', seedHome: '1° Grupo C', seedAway: '1° Mejor Segundo', day: 'Domingo', time: '11:30', pitch: 'Cancha 1', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [] },
-        { id: 'qf4', stage: 'QF', label: 'Cuartos 4', seedHome: '1° Grupo D', seedAway: '1° Grupo E', day: 'Domingo', time: '12:15', pitch: 'Cancha 1', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [] },
-        { id: 'sf1', stage: 'SF', label: 'Semifinal 1', seedHome: 'Ganador Cuartos 1', seedAway: 'Ganador Cuartos 3', day: 'Domingo', time: '15:00', pitch: 'Estadio Beranger', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [] },
-        { id: 'sf2', stage: 'SF', label: 'Semifinal 2', seedHome: 'Ganador Cuartos 2', seedAway: 'Ganador Cuartos 4', day: 'Domingo', time: '15:45', pitch: 'Estadio Beranger', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [] },
-        { id: 'final', stage: 'FINAL', label: 'Gran Final', seedHome: 'Ganador Semifinal 1', seedAway: 'Ganador Semifinal 2', day: 'Domingo', time: '17:00', pitch: 'Estadio Beranger', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [] }
+        { id: 'qf1', stage: 'QF', label: 'Cuartos 1', seedHome: '1° Grupo A', seedAway: '3° Mejor Segundo', day: 'Domingo', time: '10:00', pitch: 'Cancha 1', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [], cardEvents: [] },
+        { id: 'qf2', stage: 'QF', label: 'Cuartos 2', seedHome: '1° Grupo B', seedAway: '2° Mejor Segundo', day: 'Domingo', time: '10:45', pitch: 'Cancha 1', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [], cardEvents: [] },
+        { id: 'qf3', stage: 'QF', label: 'Cuartos 3', seedHome: '1° Grupo C', seedAway: '1° Mejor Segundo', day: 'Domingo', time: '11:30', pitch: 'Cancha 1', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [], cardEvents: [] },
+        { id: 'qf4', stage: 'QF', label: 'Cuartos 4', seedHome: '1° Grupo D', seedAway: '1° Grupo E', day: 'Domingo', time: '12:15', pitch: 'Cancha 1', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [], cardEvents: [] },
+        { id: 'sf1', stage: 'SF', label: 'Semifinal 1', seedHome: 'Ganador Cuartos 1', seedAway: 'Ganador Cuartos 3', day: 'Domingo', time: '15:00', pitch: 'Estadio Beranger', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [], cardEvents: [] },
+        { id: 'sf2', stage: 'SF', label: 'Semifinal 2', seedHome: 'Ganador Cuartos 2', seedAway: 'Ganador Cuartos 4', day: 'Domingo', time: '15:45', pitch: 'Estadio Beranger', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [], cardEvents: [] },
+        { id: 'final', stage: 'FINAL', label: 'Gran Final', seedHome: 'Ganador Semifinal 1', seedAway: 'Ganador Semifinal 2', day: 'Domingo', time: '17:00', pitch: 'Estadio Beranger', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [], cardEvents: [] }
       ];
 
       return [...groupMatches, ...knockoutMatches];
@@ -535,6 +536,9 @@
       fixtureSearch: '',
       scorerTeam: 'ALL',
       scorerSearch: '',
+      cardTeam: 'ALL',
+      cardTypeFilter: 'ALL',
+      cardSearch: '',
       adminUnlocked: false,
       adminSubTab: 'sorteo',
       adminMatchFilter: 'ALL',
@@ -1273,7 +1277,51 @@
           return a.player.name.localeCompare(b.player.name);
         });
     }
+function computePlayerCards() {
+      const cardMap = {};
+      const teamPlayedMap = {};
 
+      getApprovedTeams().forEach(t => {
+        teamPlayedMap[t.id] = 0;
+        t.players.forEach(p => {
+          cardMap[p.id] = {
+            player: p,
+            team: t,
+            yellow: 0,
+            red: 0
+          };
+        });
+      });
+
+      tournamentData.matches.forEach(m => {
+        if ((m.status === 'FINISHED' || m.status === 'LIVE') && m.homeId && m.awayId) {
+          teamPlayedMap[m.homeId] = (teamPlayedMap[m.homeId] || 0) + 1;
+          teamPlayedMap[m.awayId] = (teamPlayedMap[m.awayId] || 0) + 1;
+        }
+        if (Array.isArray(m.cardEvents)) {
+          m.cardEvents.forEach(ev => {
+            if (ev.playerId && cardMap[ev.playerId]) {
+              if (ev.cardType === 'RED') cardMap[ev.playerId].red += 1;
+              else cardMap[ev.playerId].yellow += 1;
+            }
+          });
+        }
+      });
+
+      return Object.values(cardMap)
+        .filter(item => item.yellow > 0 || item.red > 0)
+        .map(item => ({
+          ...item,
+          pj: teamPlayedMap[item.team.id] || 0,
+          total: item.yellow + item.red
+        }))
+        .sort((a, b) => {
+          if (b.red !== a.red) return b.red - a.red;
+          if (b.yellow !== a.yellow) return b.yellow - a.yellow;
+          return a.player.name.localeCompare(b.player.name);
+        });
+    }
+    
     // -------------------------------------------------------------------
     // 6. NAVEGACIÓN CON SOPORTE PARA PESTAÑAS NUEVAS (HASH URL)
     // -------------------------------------------------------------------
@@ -3617,6 +3665,7 @@
         match.homePen = null;
         match.awayPen = null;
         match.goalEvents = [];
+        match.cardEvents = [];
       }
 
       syncKnockoutBracket();
@@ -3730,6 +3779,103 @@
       renderApp();
     }
 
+    function openCardModal(matchId, side, cardType) {
+      const match = tournamentData.matches.find(m => m.id === matchId);
+      if (!match) return;
+      const teamId = side === 'home' ? match.homeId : match.awayId;
+      const team = getTeamById(teamId);
+      if (!team) {
+        showToast('Equipo aún no definido en este partido', 'error');
+        return;
+      }
+
+      const isRed = cardType === 'RED';
+      const badgeLabel = isRed ? 'Registrar Tarjeta Roja 🟥' : 'Registrar Tarjeta Amarilla 🟨';
+      const accentClass = isRed ? 'text-red-600' : 'text-amber-600';
+      const hoverClass = isRed ? 'hover:bg-red-50' : 'hover:bg-amber-50';
+
+      const modalRoot = document.getElementById('modal-root');
+      modalRoot.classList.remove('hidden');
+      modalRoot.classList.add('flex');
+      modalRoot.innerHTML = `
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+          <div class="flex items-center gap-3 border-b border-slate-200 pb-3">
+            ${renderTeamCrest(team, 38)}
+            <div>
+              <span class="text-xs font-bold uppercase ${accentClass}">${badgeLabel}</span>
+              <h3 class="font-sport text-xl font-bold uppercase text-slate-900">${escapeHtml(team.name)}</h3>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-500">Seleccioná al jugador sancionado en la lista de buena fe:</p>
+
+          <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
+            ${team.players.map(p => `
+              <button
+                type="button"
+                onclick="confirmAddCard('${match.id}', '${side}', '${p.id}', '${cardType}')"
+                class="w-full px-3.5 py-2.5 flex items-center justify-between gap-3 ${hoverClass} text-left transition-colors"
+              >
+                <div class="flex items-center gap-3 min-w-0">
+                  ${renderPlayerAvatar(p, 34)}
+                  <span class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(p.name)}</span>
+                </div>
+                <span class="text-xs font-bold ${accentClass} shrink-0">+ ${isRed ? '🟥 Roja' : '🟨 Amarilla'}</span>
+              </button>
+            `).join('')}
+            <button
+              type="button"
+              onclick="confirmAddCard('${match.id}', '${side}', null, '${cardType}')"
+              class="w-full px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-slate-100 text-left text-slate-500"
+            >
+              <span class="text-xs font-semibold">Cuerpo técnico / Sin asignar</span>
+              <span class="text-xs font-bold">+ ${isRed ? '🟥 Roja' : '🟨 Amarilla'}</span>
+            </button>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">
+              Cancelar
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function confirmAddCard(matchId, side, playerId, cardType) {
+      const match = tournamentData.matches.find(m => m.id === matchId);
+      if (!match) return;
+      if (match.status === 'SCHEDULED') {
+        match.status = 'LIVE';
+        if (match.homeGoals === null) match.homeGoals = 0;
+        if (match.awayGoals === null) match.awayGoals = 0;
+      }
+      if (!Array.isArray(match.cardEvents)) {
+        match.cardEvents = [];
+      }
+
+      const teamId = side === 'home' ? match.homeId : match.awayId;
+      match.cardEvents.push({
+        id: 'card_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        teamId,
+        playerId: playerId || null,
+        cardType: cardType === 'RED' ? 'RED' : 'YELLOW'
+      });
+
+      saveTournamentData();
+      closeModal();
+      showToast(cardType === 'RED' ? 'Tarjeta roja registrada 🟥' : 'Tarjeta amarilla registrada 🟨', 'success');
+      renderApp();
+    }
+
+    function removeCardEvent(matchId, cardEventId) {
+      const match = tournamentData.matches.find(m => m.id === matchId);
+      if (!match || !Array.isArray(match.cardEvents)) return;
+      match.cardEvents = match.cardEvents.filter(ev => ev.id !== cardEventId);
+      saveTournamentData();
+      showToast('Tarjeta eliminada del partido', 'info');
+      renderApp();
+    }
     function updateKnockoutPenalty(matchId, side, val) {
       const match = tournamentData.matches.find(m => m.id === matchId);
       if (!match) return;
@@ -3945,7 +4091,8 @@
         { id: 'posiciones', label: 'Posiciones' },
         { id: 'fixture', label: 'Fixture' },
         { id: 'fase-final', label: 'Fase Final' },
-        { id: 'goleadores', label: 'Goleadores' }
+        { id: 'goleadores', label: 'Goleadores' },
+        { id: 'tarjetas', label: 'Tarjetas' }
       ];
 
       if (uiState.adminUnlocked) {
@@ -4884,6 +5031,21 @@
           return p ? p.name : null;
         })
         .filter(Boolean);
+      const yellowSummary = (m.cardEvents || [])
+        .filter(ev => ev.cardType !== 'RED')
+        .map(ev => {
+          const p = getPlayerById(ev.teamId, ev.playerId);
+          return p ? p.name : null;
+        })
+        .filter(Boolean);
+
+      const redSummary = (m.cardEvents || [])
+        .filter(ev => ev.cardType === 'RED')
+        .map(ev => {
+          const p = getPlayerById(ev.teamId, ev.playerId);
+          return p ? p.name : null;
+        })
+        .filter(Boolean);
 
       const showPenalties = m.stage !== 'GROUP' && typeof m.homePen === 'number' && typeof m.awayPen === 'number';
 
@@ -4929,6 +5091,13 @@
           ${scorersSummary.length > 0
             ? `<div class="pt-2 border-t border-slate-100 text-[11px] text-slate-500 flex items-center gap-1.5 flex-wrap">
                 <span class="font-bold text-slate-700">⚽ Goles:</span>
+                ${(yellowSummary.length > 0 || redSummary.length > 0)
+            ? `<div class="pt-1.5 ${scorersSummary.length === 0 ? 'border-t border-slate-100' : ''} text-[11px] text-slate-500 flex items-center gap-3 flex-wrap">
+                ${yellowSummary.length > 0 ? `<span><strong class="text-amber-700">🟨 Amarillas:</strong> ${escapeHtml(yellowSummary.join(', '))}</span>` : ''}
+                ${redSummary.length > 0 ? `<span><strong class="text-red-700">🟥 Rojas:</strong> ${escapeHtml(redSummary.join(', '))}</span>` : ''}
+              </div>`
+            : ''
+          }
                 <span>${escapeHtml(scorersSummary.join(', '))}</span>
               </div>`
             : ''
@@ -5112,7 +5281,132 @@
         </div>
       `;
     }
+function renderCardsView() {
+      const allCards = computePlayerCards();
+      const searchLower = uiState.cardSearch.trim().toLowerCase();
 
+      const totalYellows = allCards.reduce((acc, item) => acc + item.yellow, 0);
+      const totalReds = allCards.reduce((acc, item) => acc + item.red, 0);
+
+      const filtered = allCards.filter(s => {
+        if (uiState.cardTeam !== 'ALL' && s.team.id !== uiState.cardTeam) return false;
+        if (uiState.cardTypeFilter === 'YELLOW' && s.yellow === 0) return false;
+        if (uiState.cardTypeFilter === 'RED' && s.red === 0) return false;
+        if (searchLower && !s.player.name.toLowerCase().includes(searchLower)) return false;
+        return true;
+      });
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-sport text-2xl sm:text-3xl font-bold uppercase text-slate-900">Tarjetas Amarillas y Rojas</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Registro disciplinario acumulado de todos los jugadores del torneo.</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-extrabold">
+              <span class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 border border-amber-300">
+                🟨 Amarillas: ${totalYellows}
+              </span>
+              <span class="px-3 py-1.5 rounded-xl bg-red-100 text-red-800 border border-red-300">
+                🟥 Rojas: ${totalReds}
+              </span>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col md:flex-row gap-3">
+            <select
+              onchange="uiState.cardTeam=this.value; renderApp();"
+              class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700"
+            >
+              <option value="ALL" ${uiState.cardTeam === 'ALL' ? 'selected' : ''}>Todos los equipos</option>
+              ${getApprovedTeams().map(t => `
+                <option value="${t.id}" ${uiState.cardTeam === t.id ? 'selected' : ''}>${escapeHtml(t.name)}</option>
+              `).join('')}
+            </select>
+
+            <div class="flex flex-wrap gap-1.5">
+              ${[
+                { id: 'ALL', label: 'Todas' },
+                { id: 'YELLOW', label: '🟨 Solo Amarillas' },
+                { id: 'RED', label: '🟥 Solo Rojas' }
+              ].map(f => `
+                <button
+                  type="button"
+                  onclick="uiState.cardTypeFilter='${f.id}'; renderApp();"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
+                    uiState.cardTypeFilter === f.id ? 'bg-[#009EE3] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }"
+                >
+                  ${f.label}
+                </button>
+              `).join('')}
+            </div>
+
+            <input
+              type="text"
+              value="${escapeHtml(uiState.cardSearch)}"
+              oninput="uiState.cardSearch=this.value; renderApp();"
+              placeholder="Buscar jugador por nombre..."
+              class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:border-[#009EE3] focus:outline-none"
+            />
+          </div>
+
+          ${filtered.length === 0
+            ? `<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm">
+                No se registraron tarjetas con los filtros seleccionados.
+              </div>`
+            : `<div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-[#0F172A] text-white text-[11px] font-extrabold uppercase">
+                        <th class="py-3 pl-4 pr-2 w-12 text-center">#</th>
+                        <th class="py-3 px-3">Jugador</th>
+                        <th class="py-3 px-3">Equipo</th>
+                        <th class="py-3 px-3 text-center">PJ</th>
+                        <th class="py-3 px-3 text-center bg-amber-500 text-slate-950">🟨 Amarillas</th>
+                        <th class="py-3 pl-3 pr-4 text-center bg-red-600 text-white">🟥 Rojas</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                      ${filtered.map((item, idx) => `
+                        <tr class="${item.red > 0 ? 'bg-red-50/40' : 'hover:bg-slate-50'}">
+                          <td class="py-3 pl-4 pr-2 text-center font-extrabold text-slate-500">${idx + 1}</td>
+                          <td class="py-3 px-3">
+                            <div class="flex items-center gap-3">
+                              ${renderPlayerAvatar(item.player, 36)}
+                              <span class="font-bold text-slate-900">${escapeHtml(item.player.name)}</span>
+                            </div>
+                          </td>
+                          <td class="py-3 px-3">
+                            <div class="flex items-center gap-2">
+                              ${renderTeamCrest(item.team, 24)}
+                              <span class="text-slate-600 font-medium">${escapeHtml(item.team.name)}</span>
+                            </div>
+                          </td>
+                          <td class="py-3 px-3 text-center text-slate-600">${item.pj}</td>
+                          <td class="py-3 px-3 text-center">
+                            ${item.yellow > 0
+                              ? `<span class="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 font-sport text-base font-bold border border-amber-300">${item.yellow}</span>`
+                              : `<span class="text-slate-300 font-bold">0</span>`
+                            }
+                          </td>
+                          <td class="py-3 pl-3 pr-4 text-center">
+                            ${item.red > 0
+                              ? `<span class="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-lg bg-red-100 text-red-700 font-sport text-base font-bold border border-red-300">${item.red}</span>`
+                              : `<span class="text-slate-300 font-bold">0</span>`
+                            }
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>`
+          }
+        </div>
+      `;
+    }
     // -------------------------------------------------------------------
     // 16. PANEL DE ADMINISTRACIÓN / PLANILLEROS
     // -------------------------------------------------------------------
@@ -5773,6 +6067,14 @@
                             -1
                           </button>
                         </div>
+                        <div class="flex items-center gap-1">
+                          <button type="button" onclick="openCardModal('${m.id}', 'home', 'YELLOW')" ${!homeT ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 disabled:opacity-40 text-amber-900 font-bold text-[11px] border border-amber-300">
+                            + 🟨
+                          </button>
+                          <button type="button" onclick="openCardModal('${m.id}', 'home', 'RED')" ${!homeT ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-red-100 hover:bg-red-200 disabled:opacity-40 text-red-800 font-bold text-[11px] border border-red-300">
+                            + 🟥
+                          </button>
+                        </div>
                       </div>
 
                       <div class="col-span-3 text-center">
@@ -5792,6 +6094,38 @@
                             -1
                           </button>
                         </div>
+                        <button type="button" onclick="removeLastGoal('${m.id}', 'away')" ${(m.awayGoals || 0) <= 0 ? 'disabled' : ''} class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 font-bold text-xs">
+                            -1
+                          </button>
+                        </div>
+                        <div class="flex items-center gap-1">
+                          <button type="button" onclick="openCardModal('${m.id}', 'away', 'YELLOW')" ${!awayT ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 disabled:opacity-40 text-amber-900 font-bold text-[11px] border border-amber-300">
+                            + 🟨
+                          </button>
+                          <button type="button" onclick="openCardModal('${m.id}', 'away', 'RED')" ${!awayT ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-red-100 hover:bg-red-200 disabled:opacity-40 text-red-800 font-bold text-[11px] border border-red-300">
+                            + 🟥
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    ${(Array.isArray(m.cardEvents) && m.cardEvents.length > 0) ? `
+                      <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span class="font-bold text-slate-600">Tarjetas:</span>
+                        ${m.cardEvents.map(ev => {
+                          const p = getPlayerById(ev.teamId, ev.playerId);
+                          const t = getTeamById(ev.teamId);
+                          const pLabel = p ? p.name : (t ? `${t.code || t.name} (CT)` : 'Sin asignar');
+                          const isRed = ev.cardType === 'RED';
+                          return `
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold ${isRed ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-900'}">
+                              <span>${isRed ? '🟥' : '🟨'} ${escapeHtml(pLabel)}</span>
+                              <button type="button" onclick="removeCardEvent('${m.id}', '${ev.id}')" title="Quitar tarjeta" class="ml-0.5 hover:opacity-70 font-extrabold">✕</button>
+                            </span>
+                          `;
+                        }).join('')}
+                      </div>
+                    ` : ''}
                       </div>
                     </div>
 
@@ -6682,6 +7016,8 @@
         main.innerHTML = renderKnockoutView();
       } else if (uiState.activeTab === 'goleadores') {
         main.innerHTML = renderScorersView();
+      } else if (uiState.activeTab === 'tarjetas') {
+        main.innerHTML = renderCardsView();
       } else if (uiState.activeTab === 'admin' && uiState.adminUnlocked) {
         main.innerHTML = renderAdminView();
       } else {
@@ -6762,6 +7098,9 @@
       openGoalModal,
       confirmAddGoal,
       removeLastGoal,
+      openCardModal,
+      confirmAddCard,
+      removeCardEvent,
       updateKnockoutPenalty,
       updateTeamName,
       addPlayerToTeam,
