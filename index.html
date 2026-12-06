@@ -173,6 +173,8 @@
     let auth = null;
     let currentUser = null;
     let isApplyingRemoteUpdate = false;
+    let pendingTeamSyncIds = new Set();
+    let pendingMainSync = false;
 
     // -------------------------------------------------------------------
     // 1. FIXTURE PRECARGADO DESDE EL SÁBADO 08:00 (30' PARTIDO + 15' DESCANSO)
@@ -548,6 +550,7 @@
       pendingPrizeIcon: '🏆',
       editingPrizeId: null,
       adminFixtureFilterGroup: 'ALL',
+      recentlyApprovedTeamId: null,
       teamFilterSearch: '',
       teamFilterGroup: 'ALL',
       teamFilterPayment: 'ALL',
@@ -592,6 +595,192 @@
       videoExt: 'webm',
       confetti: []
     };
+
+    // -------------------------------------------------------------------
+    // 3. SINCRONIZACIÓN CON FIREBASE FIRESTORE
+    // -------------------------------------------------------------------
+    function getMainDocRef() {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'tournament', 'main');
+    }
+
+    function getTeamsCollectionRef() {
+      return collection(db, 'artifacts', appId, 'public', 'data', 'teams');
+    }
+
+    function getTeamDocRef(teamId) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'teams', teamId);
+    }
+
+    async function saveTournamentData({ saveMain = true, teamId = null, saveAllTeams = false, deletedTeamId = null } = {}) {
+      persistLocalFallbackData();
+      if (isApplyingRemoteUpdate) return;
+
+      if (!currentUser || !db) {
+        if (saveMain) pendingMainSync = true;
+        if (saveAllTeams) {
+          tournamentData.teams.forEach(t => pendingTeamSyncIds.add(t.id));
+        } else if (teamId) {
+          pendingTeamSyncIds.add(teamId);
+        }
+        return;
+      }
+
+      try {
+        const ops = [];
+
+        if (saveMain) {
+          ops.push(
+            setDoc(getMainDocRef(), {
+              matches: tournamentData.matches,
+              customHeaderCrestUrl: tournamentData.customHeaderCrestUrl || null,
+              imageSettings: tournamentData.imageSettings,
+              registrationOpen: tournamentData.registrationOpen !== false,
+              paymentAlias: tournamentData.paymentAlias || 'COPA.CENTENARIO.CAT',
+              googleSheetWebhookUrl: tournamentData.googleSheetWebhookUrl || '',
+              prizes: Array.isArray(tournamentData.prizes) ? tournamentData.prizes : [],
+              homeBlocks: getHomeBlocksConfig().map(b => ({ id: b.id, enabled: b.enabled })),
+              homeStatsConfig: getHomeStatsConfig(),
+              updatedAt: Date.now()
+            }, { merge: true })
+          );
+        }
+
+        if (deletedTeamId) {
+          ops.push(deleteDoc(getTeamDocRef(deletedTeamId)));
+        }
+
+        if (saveAllTeams) {
+          tournamentData.teams.forEach((team, idx) => {
+            const targetDocId = team.docId || team.id;
+            const { docId, ...cleanTeam } = team;
+            ops.push(
+              setDoc(getTeamDocRef(targetDocId), {
+                ...cleanTeam,
+                orderIndex: idx
+              }, { merge: true })
+            );
+          });
+        } else if (teamId) {
+          const idx = tournamentData.teams.findIndex(t => t.id === teamId);
+          if (idx !== -1) {
+            const team = tournamentData.teams[idx];
+            const targetDocId = team.docId || team.id;
+            const { docId, ...cleanTeam } = team;
+            ops.push(
+              setDoc(getTeamDocRef(targetDocId), {
+                ...cleanTeam,
+                orderIndex: idx
+              }, { merge: true })
+            );
+          }
+        }
+
+        await Promise.all(ops);
+      } catch (e) {
+        console.error('Error al sincronizar con la nube:', e);
+        showToast('Guardado local OK, pero hubo un error de red al sincronizar con Firebase', 'error');
+      }
+    }
+
+    async function flushPendingCloudSync() {
+      if (!currentUser || !db) return;
+      const shouldSaveMain = pendingMainSync;
+      const teamIds = Array.from(pendingTeamSyncIds);
+      pendingMainSync = false;
+      pendingTeamSyncIds.clear();
+
+      if (shouldSaveMain) {
+        await saveTournamentData({ saveMain: true });
+      }
+      for (const id of teamIds) {
+        await saveTournamentData({ saveMain: false, teamId: id });
+      }
+    }
+
+    async function initCloudSync() {
+      try {
+        let firebaseConfig = null;
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          firebaseConfig = JSON.parse(__firebase_config);
+        } else if (MANUAL_FIREBASE_CONFIG && MANUAL_FIREBASE_CONFIG.apiKey && MANUAL_FIREBASE_CONFIG.projectId) {
+          firebaseConfig = MANUAL_FIREBASE_CONFIG;
+        }
+
+        if (!firebaseConfig) return;
+
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        onAuthStateChanged(auth, (user) => {
+          currentUser = user;
+          if (user) flushPendingCloudSync();
+        });
+
+        if (!currentUser) return;
+        await flushPendingCloudSync();
+
+        const mainSnap = await getDoc(getMainDocRef());
+        if (!mainSnap.exists()) {
+          await saveTournamentData({ saveMain: true, saveAllTeams: true });
+        }
+
+        onSnapshot(
+          getMainDocRef(),
+          (docSnap) => {
+            if (docSnap.exists()) {
+              const data = docSnap.data();
+              isApplyingRemoteUpdate = true;
+              if (Array.isArray(data.matches)) tournamentData.matches = data.matches;
+              if (typeof data.customHeaderCrestUrl !== 'undefined') tournamentData.customHeaderCrestUrl = data.customHeaderCrestUrl;
+              if (data.imageSettings) tournamentData.imageSettings = data.imageSettings;
+              if (typeof data.registrationOpen === 'boolean') tournamentData.registrationOpen = data.registrationOpen;
+              if (typeof data.paymentAlias === 'string') tournamentData.paymentAlias = data.paymentAlias;
+              if (typeof data.googleSheetWebhookUrl === 'string') tournamentData.googleSheetWebhookUrl = data.googleSheetWebhookUrl;
+              if (Array.isArray(data.prizes)) tournamentData.prizes = data.prizes;
+              if (Array.isArray(data.homeBlocks)) tournamentData.homeBlocks = data.homeBlocks;
+              if (data.homeStatsConfig) tournamentData.homeStatsConfig = data.homeStatsConfig;
+              persistLocalFallbackData();
+              renderApp();
+              isApplyingRemoteUpdate = false;
+            }
+          },
+          (error) => console.error('Error en suscripción de partidos:', error)
+        );
+
+        onSnapshot(
+          getTeamsCollectionRef(),
+          (querySnap) => {
+            const remoteTeams = [];
+            querySnap.forEach((d) => {
+              const data = d.data() || {};
+              remoteTeams.push({
+                ...data,
+                id: data.id || d.id,
+                docId: d.id
+              });
+            });
+            remoteTeams.sort((a, b) => (a.orderIndex ?? 99) - (b.orderIndex ?? 99));
+
+            isApplyingRemoteUpdate = true;
+            tournamentData.teams = remoteTeams;
+            persistLocalFallbackData();
+            renderApp();
+            isApplyingRemoteUpdate = false;
+          },
+          (error) => console.error('Error en suscripción de equipos:', error)
+        );
+      } catch (err) {
+        console.error('Error inicializando sincronización:', err);
+      }
+    }
 
     // -------------------------------------------------------------------
     // 4. UTILIDADES Y COMPONENTES VISUALES
@@ -3477,19 +3666,29 @@
 
     function approveTeamRegistration(teamId) {
       const team = getTeamById(teamId);
-      if (!team) return;
+      if (!team) {
+        showToast('No se encontró el equipo seleccionado', 'error');
+        return;
+      }
       if (getApprovedTeams().length >= 15) {
         showToast('Ya hay 15 equipos aprobados (cupo máximo alcanzado)', 'error');
         return;
       }
       team.status = 'APPROVED';
+      team.approvedAt = Date.now();
       if (!team.partialPayment) {
         team.amountPaid = getTeamTotalFee(team);
       }
+      uiState.recentlyApprovedTeamId = team.id;
+      uiState.adminSelectedTeamId = team.id;
+      if (uiState.teamFilterStatus === 'PENDING') {
+        uiState.teamFilterStatus = 'ALL';
+      }
+
+      renderApp();
+      showToast(`¡${team.name} fue aprobado e incorporado al torneo!`, 'success');
       saveTournamentData({ saveMain: false, teamId: team.id });
       syncTeamToGoogleSheet(team, 'UPSERT');
-      showToast(`¡${team.name} fue aprobado e incorporado al torneo!`, 'success');
-      renderApp();
     }
 
     function rejectTeamRegistration(teamId) {
@@ -3499,8 +3698,9 @@
         'Rechazar y Eliminar Solicitud',
         `¿Confirmás rechazar y eliminar la solicitud de "${team.name}"?`,
         () => {
+          const targetDocId = team.docId || teamId;
           tournamentData.teams = tournamentData.teams.filter(t => t.id !== teamId);
-          saveTournamentData({ saveMain: false, deletedTeamId: teamId });
+          saveTournamentData({ saveMain: false, deletedTeamId: targetDocId });
           syncTeamToGoogleSheet(team, 'DELETE');
           showToast('Solicitud rechazada y eliminada', 'info');
           renderApp();
@@ -3675,10 +3875,11 @@
         'Eliminar Equipo',
         `¿Confirmás eliminar definitivamente a "${team.name}"?`,
         () => {
+          const targetDocId = team.docId || teamId;
           tournamentData.teams = tournamentData.teams.filter(t => t.id !== teamId);
           uiState.adminSelectedTeamId = tournamentData.teams[0]?.id || '';
           syncKnockoutBracket();
-          saveTournamentData({ saveMain: true, deletedTeamId: teamId });
+          saveTournamentData({ saveMain: true, deletedTeamId: targetDocId });
           syncTeamToGoogleSheet(team, 'DELETE');
           showToast('Equipo eliminado', 'info');
           renderApp();
@@ -6655,6 +6856,7 @@
                 : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
                     ${filteredTeams.map(ft => {
                       const isSel = selectedTeam && ft.id === selectedTeam.id;
+                      const isJustApproved = uiState.recentlyApprovedTeamId === ft.id;
                       const pendingBal = getTeamPendingBalance(ft);
                       const paidAmt = getTeamPaidAmount(ft);
                       return `
@@ -6674,6 +6876,11 @@
                                 <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-sport text-[10px] font-bold">
                                   ${ft.groupSlot || 'Sin zona'}
                                 </span>
+                                ${isJustApproved ? `
+                                  <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-extrabold">
+                                    ✨ Recién aprobado
+                                  </span>
+                                ` : ''}
                               </div>
                               <p class="text-[11px] text-slate-500 truncate">
                                 ${isTeamApproved(ft) ? '✅ Confirmado' : '⏳ Pendiente'} • ${ft.players.length} jug.
@@ -7272,10 +7479,6 @@
                     ${tournamentData.googleSheetWebhookUrl ? '🟢 Conectado' : '⚪ Sin configurar'}
                   </span>
                 </div>
-              </div>
-                <span class="self-start px-3 py-1 rounded-full text-xs font-bold ${tournamentData.googleSheetWebhookUrl ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
-                  ${tournamentData.googleSheetWebhookUrl ? '🟢 Conectado' : '⚪ Sin configurar'}
-                </span>
               </div>
 
               <div class="flex flex-col sm:flex-row gap-2 text-xs">
