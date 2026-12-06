@@ -45,14 +45,11 @@
 </head>
 <body class="min-h-screen flex flex-col selection:bg-[#009EE3] selection:text-white">
 
-  <!-- ===================================================================== -->
-  <!-- ENCABEZADO INSTITUCIONAL (IDENTIDAD CELESTE Y BLANCA - TEMPERLEY)     -->
-  <!-- ===================================================================== -->
+  <!-- ENCABEZADO INSTITUCIONAL (IDENTIDAD CELESTE Y BLANCA - TEMPERLEY) -->
   <header class="bg-[#0F172A] text-white border-b-4 border-[#009EE3] sticky top-0 z-30 shadow-lg">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-3.5 min-w-0">
-          <!-- Disparador oculto: 5 toques/clics seguidos abre el panel de planillero -->
           <button
             id="header-crest-btn"
             type="button"
@@ -84,19 +81,14 @@
         </div>
       </div>
 
-      <!-- Navegación Principal con enlaces reales (#inicio, #inscripcion, #posiciones, etc.) -->
       <nav id="main-nav" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 md:pb-0"></nav>
     </div>
   </header>
 
-  <!-- ===================================================================== -->
-  <!-- CONTENIDO PRINCIPAL DE LA APLICACIÓN                                  -->
-  <!-- ===================================================================== -->
+  <!-- CONTENIDO PRINCIPAL DE LA APLICACIÓN -->
   <main id="app-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6"></main>
 
-  <!-- ===================================================================== -->
-  <!-- PIE DE PÁGINA INSTITUCIONAL                                           -->
-  <!-- ===================================================================== -->
+  <!-- PIE DE PÁGINA INSTITUCIONAL -->
   <footer class="bg-[#0F172A] text-slate-400 border-t border-slate-800 mt-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
       <div class="flex items-center gap-2.5">
@@ -127,13 +119,11 @@
   <!-- Input oculto para importar respaldo JSON -->
   <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" onchange="handleImportJsonFile(event)" />
 
-  <!-- ===================================================================== -->
-  <!-- LÓGICA DE LA APLICACIÓN                                               -->
-  <!-- ===================================================================== -->
+  <!-- LÓGICA DE LA APLICACIÓN (ES MODULE SIN COMENTARIOS HTML) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const ADMIN_PIN = '4821';
     const TOURNAMENT_GROUPS = ['A', 'B', 'C', 'D', 'E'];
@@ -158,7 +148,6 @@
     const MIN_PLAYERS_REQUIRED = 11;
     const MAX_PLAYERS_ALLOWED = 18;
 
-    // Credenciales Firebase en tiempo real
     const MANUAL_FIREBASE_CONFIG = {
       apiKey: "AIzaSyDspTzckuToSPYhA8-i8Swtiug082kvu0M",
       authDomain: "torneos-temperley.firebaseapp.com",
@@ -173,29 +162,27 @@
     let auth = null;
     let currentUser = null;
     let isApplyingRemoteUpdate = false;
-    let pendingTeamSyncIds = new Set();
     let pendingMainSync = false;
+    let pendingTeamSyncIds = new Set();
+    let pendingDeletedTeamTargets = [];
 
     // -------------------------------------------------------------------
     // 1. FIXTURE PRECARGADO DESDE EL SÁBADO 08:00 (30' PARTIDO + 15' DESCANSO)
     // -------------------------------------------------------------------
     function buildPreloadedMatches() {
       const groupSchedules = [
-        // Fecha 1 de cada grupo (08:00 a 11:00)
         { id: 'g_a_1', group: 'A', round: 1, homeSlot: 'A1', awaySlot: 'A2', day: 'Sábado', time: '08:00', pitch: 'Cancha 1' },
         { id: 'g_b_1', group: 'B', round: 1, homeSlot: 'B1', awaySlot: 'B2', day: 'Sábado', time: '08:45', pitch: 'Cancha 1' },
         { id: 'g_c_1', group: 'C', round: 1, homeSlot: 'C1', awaySlot: 'C2', day: 'Sábado', time: '09:30', pitch: 'Cancha 1' },
         { id: 'g_d_1', group: 'D', round: 1, homeSlot: 'D1', awaySlot: 'D2', day: 'Sábado', time: '10:15', pitch: 'Cancha 1' },
         { id: 'g_e_1', group: 'E', round: 1, homeSlot: 'E1', awaySlot: 'E2', day: 'Sábado', time: '11:00', pitch: 'Cancha 1' },
 
-        // Fecha 2 de cada grupo (11:45 a 14:45)
         { id: 'g_a_2', group: 'A', round: 2, homeSlot: 'A1', awaySlot: 'A3', day: 'Sábado', time: '11:45', pitch: 'Cancha 1' },
         { id: 'g_b_2', group: 'B', round: 2, homeSlot: 'B1', awaySlot: 'B3', day: 'Sábado', time: '12:30', pitch: 'Cancha 1' },
         { id: 'g_c_2', group: 'C', round: 2, homeSlot: 'C1', awaySlot: 'C3', day: 'Sábado', time: '13:15', pitch: 'Cancha 1' },
         { id: 'g_d_2', group: 'D', round: 2, homeSlot: 'D1', awaySlot: 'D3', day: 'Sábado', time: '14:00', pitch: 'Cancha 1' },
         { id: 'g_e_2', group: 'E', round: 2, homeSlot: 'E1', awaySlot: 'E3', day: 'Sábado', time: '14:45', pitch: 'Cancha 1' },
 
-        // Fecha 3 de cada grupo (15:30 a 18:30)
         { id: 'g_a_3', group: 'A', round: 3, homeSlot: 'A2', awaySlot: 'A3', day: 'Sábado', time: '15:30', pitch: 'Cancha 1' },
         { id: 'g_b_3', group: 'B', round: 3, homeSlot: 'B2', awaySlot: 'B3', day: 'Sábado', time: '16:15', pitch: 'Cancha 1' },
         { id: 'g_c_3', group: 'C', round: 3, homeSlot: 'C2', awaySlot: 'C3', day: 'Sábado', time: '17:00', pitch: 'Cancha 1' },
@@ -232,7 +219,7 @@
         { id: 'qf3', stage: 'QF', label: 'Cuartos 3', seedHome: '1° Grupo C', seedAway: '1° Mejor Segundo', day: 'Domingo', time: '11:30', pitch: 'Cancha 1', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [], cardEvents: [] },
         { id: 'qf4', stage: 'QF', label: 'Cuartos 4', seedHome: '1° Grupo D', seedAway: '1° Grupo E', day: 'Domingo', time: '12:15', pitch: 'Cancha 1', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [], cardEvents: [] },
         { id: 'sf1', stage: 'SF', label: 'Semifinal 1', seedHome: 'Ganador Cuartos 1', seedAway: 'Ganador Cuartos 3', day: 'Domingo', time: '15:00', pitch: 'Estadio Beranger', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [], cardEvents: [] },
-        { id: 'sf2', stage: 'SF', label: 'Semifinal 2', seedHome: 'Ganador Cuartos 2', seedAway: 'Ganador Cuartos 4', day: 'Domingo', time: '15:45', pitch: 'Estadio Beranger', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [], cardEvents: [] },
+        { id: 'sf2', stage: 'SF', label: 'Semifinal 2', seedHome: 'Ganador Cuartos 2', seedAway: 'Ganador Cuartos 4', day: 'Domingo', time: '15:45', pitch: 'Estadio Beranger', homeId: null, awayId: null, homeGoals: null, awayGoals: null, status: 'SCHEDULED', goalEvents: [], cardEvents: [] },
         { id: 'final', stage: 'FINAL', label: 'Gran Final', seedHome: 'Ganador Semifinal 1', seedAway: 'Ganador Semifinal 2', day: 'Domingo', time: '17:00', pitch: 'Estadio Beranger', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [], cardEvents: [] }
       ];
 
@@ -244,7 +231,7 @@
         {
           id: 'hero',
           label: 'Banner Principal (Invitación a Inscripción)',
-          description: 'Portada destacada con fechas, cupos libres y botón directo al formulario.',
+          description: 'Portada destacada con fechas y botón directo al formulario.',
           enabled: true
         },
         {
@@ -545,18 +532,17 @@
       adminSubTab: 'sorteo',
       adminMatchFilter: 'ALL',
       adminSelectedTeamId: '',
+      adminTeamFilterZone: 'ALL',
+      adminTeamFilterPayment: 'ALL',
+      adminTeamFilterStatus: 'ALL',
+      adminTeamFilterSquad: 'ALL',
+      adminTeamSearch: '',
+      adminTeamSort: 'NAME',
       pendingNewPlayerPhoto: null,
       pendingPrizePhoto: null,
       pendingPrizeIcon: '🏆',
       editingPrizeId: null,
       adminFixtureFilterGroup: 'ALL',
-      recentlyApprovedTeamId: null,
-      teamFilterSearch: '',
-      teamFilterGroup: 'ALL',
-      teamFilterPayment: 'ALL',
-      teamFilterStatus: 'ALL',
-      teamFilterRoster: 'ALL',
-      teamSortBy: 'ORDER',
       regDraft: createEmptyRegDraft(),
       regSubmittedTeam: null
     };
@@ -607,11 +593,11 @@
       return collection(db, 'artifacts', appId, 'public', 'data', 'teams');
     }
 
-    function getTeamDocRef(teamId) {
-      return doc(db, 'artifacts', appId, 'public', 'data', 'teams', teamId);
+    function getTeamDocRef(docKey) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'teams', docKey);
     }
 
-    async function saveTournamentData({ saveMain = true, teamId = null, saveAllTeams = false, deletedTeamId = null } = {}) {
+    async function saveTournamentData({ saveMain = true, teamId = null, saveAllTeams = false, deletedTeamId = null, deletedDocId = null, deletedTeamName = null } = {}) {
       persistLocalFallbackData();
       if (isApplyingRemoteUpdate) return;
 
@@ -621,6 +607,9 @@
           tournamentData.teams.forEach(t => pendingTeamSyncIds.add(t.id));
         } else if (teamId) {
           pendingTeamSyncIds.add(teamId);
+        }
+        if (deletedTeamId || deletedDocId || deletedTeamName) {
+          pendingDeletedTeamTargets.push({ teamId: deletedTeamId, docId: deletedDocId, teamName: deletedTeamName });
         }
         return;
       }
@@ -641,44 +630,68 @@
               homeBlocks: getHomeBlocksConfig().map(b => ({ id: b.id, enabled: b.enabled })),
               homeStatsConfig: getHomeStatsConfig(),
               updatedAt: Date.now()
-            }, { merge: true })
+            })
           );
         }
 
-        if (deletedTeamId) {
-          ops.push(deleteDoc(getTeamDocRef(deletedTeamId)));
+        if (deletedTeamId || deletedDocId || deletedTeamName) {
+          ops.push(purgeTeamFromCloud({ teamId: deletedTeamId, docId: deletedDocId, teamName: deletedTeamName }));
         }
 
         if (saveAllTeams) {
           tournamentData.teams.forEach((team, idx) => {
-            const targetDocId = team.docId || team.id;
-            const { docId, ...cleanTeam } = team;
-            ops.push(
-              setDoc(getTeamDocRef(targetDocId), {
-                ...cleanTeam,
-                orderIndex: idx
-              }, { merge: true })
-            );
+            const docKey = team.docId || team.id;
+            const cleanTeam = { ...team, docId: docKey, orderIndex: idx };
+            ops.push(setDoc(getTeamDocRef(docKey), cleanTeam));
           });
         } else if (teamId) {
-          const idx = tournamentData.teams.findIndex(t => t.id === teamId);
+          const idx = tournamentData.teams.findIndex(t => t.id === teamId || t.docId === teamId);
           if (idx !== -1) {
             const team = tournamentData.teams[idx];
-            const targetDocId = team.docId || team.id;
-            const { docId, ...cleanTeam } = team;
-            ops.push(
-              setDoc(getTeamDocRef(targetDocId), {
-                ...cleanTeam,
-                orderIndex: idx
-              }, { merge: true })
-            );
+            const docKey = team.docId || team.id;
+            const cleanTeam = { ...team, docId: docKey, orderIndex: idx };
+            ops.push(setDoc(getTeamDocRef(docKey), cleanTeam));
           }
         }
 
         await Promise.all(ops);
       } catch (e) {
         console.error('Error al sincronizar con la nube:', e);
-        showToast('Guardado local OK, pero hubo un error de red al sincronizar con Firebase', 'error');
+      }
+    }
+
+    async function purgeTeamFromCloud({ teamId = null, docId = null, teamName = null } = {}) {
+      if (!currentUser || !db) {
+        pendingDeletedTeamTargets.push({ teamId, docId, teamName });
+        return;
+      }
+
+      try {
+        const directKeys = new Set();
+        if (docId) directKeys.add(String(docId));
+        if (teamId) directKeys.add(String(teamId));
+
+        for (const k of directKeys) {
+          await deleteDoc(getTeamDocRef(k)).catch(() => {});
+        }
+
+        const normName = String(teamName || '').trim().toLowerCase();
+        const snap = await getDocs(getTeamsCollectionRef());
+        const deletePromises = [];
+        snap.forEach((d) => {
+          const data = d.data() || {};
+          const docName = String(data.name || '').trim().toLowerCase();
+          if (
+            directKeys.has(d.id) ||
+            (teamId && String(data.id || '') === String(teamId)) ||
+            (normName && docName === normName)
+          ) {
+            deletePromises.push(deleteDoc(d.ref));
+          }
+        });
+        await Promise.all(deletePromises);
+      } catch (e) {
+        console.error('Error al purgar equipo de Firestore:', e);
       }
     }
 
@@ -686,11 +699,16 @@
       if (!currentUser || !db) return;
       const shouldSaveMain = pendingMainSync;
       const teamIds = Array.from(pendingTeamSyncIds);
+      const deleteTargets = [...pendingDeletedTeamTargets];
       pendingMainSync = false;
       pendingTeamSyncIds.clear();
+      pendingDeletedTeamTargets = [];
 
       if (shouldSaveMain) {
         await saveTournamentData({ saveMain: true });
+      }
+      for (const target of deleteTargets) {
+        await purgeTeamFromCloud(target);
       }
       for (const id of teamIds) {
         await saveTournamentData({ saveMain: false, teamId: id });
@@ -719,9 +737,11 @@
         }
 
         currentUser = auth.currentUser;
-        onAuthStateChanged(auth, (user) => {
+        onAuthStateChanged(auth, async (user) => {
           currentUser = user;
-          if (user) flushPendingCloudSync();
+          if (user) {
+            await flushPendingCloudSync();
+          }
         });
 
         if (!currentUser) return;
@@ -760,12 +780,14 @@
           (querySnap) => {
             const remoteTeams = [];
             querySnap.forEach((d) => {
-              const data = d.data() || {};
-              remoteTeams.push({
-                ...data,
-                id: data.id || d.id,
-                docId: d.id
-              });
+              const data = d.data();
+              if (data && data.name) {
+                remoteTeams.push({
+                  ...data,
+                  id: data.id || d.id,
+                  docId: d.id
+                });
+              }
             });
             remoteTeams.sort((a, b) => (a.orderIndex ?? 99) - (b.orderIndex ?? 99));
 
@@ -783,35 +805,31 @@
     }
 
     // -------------------------------------------------------------------
-    // 4. UTILIDADES Y COMPONENTES VISUALES
+    // 4. UTILIDADES, PAGOS PARCIALES, NÓMINA TXT Y GOOGLE SHEETS
     // -------------------------------------------------------------------
     function getTeamTotalFee(team) {
       if (!team) return BASE_INSCRIPTION_FEE;
-      return Math.max(0, Number(team.totalFee ?? BASE_INSCRIPTION_FEE) || 0);
+      if (typeof team.totalFee === 'number' && !isNaN(team.totalFee)) {
+        return team.totalFee;
+      }
+      const players = Array.isArray(team.players) ? team.players : [];
+      const nonMembers = players.filter(p => !p.isMember).length;
+      return BASE_INSCRIPTION_FEE + nonMembers * NON_MEMBER_SURCHARGE;
     }
 
     function getTeamPaidAmount(team) {
       if (!team) return 0;
       const total = getTeamTotalFee(team);
       if (team.partialPayment) {
-        return Math.max(0, Math.min(total, Number(team.amountPaid) || 0));
+        const val = Number(team.paidAmount);
+        return isNaN(val) ? 0 : Math.max(0, Math.min(total, val));
       }
-      if (typeof team.amountPaid === 'number' && team.amountPaid > 0) {
-        return Math.max(0, Math.min(total, team.amountPaid));
-      }
-      return team.status === 'PENDING' ? 0 : total;
+      return total;
     }
 
     function getTeamPendingBalance(team) {
       if (!team) return 0;
       return Math.max(0, getTeamTotalFee(team) - getTeamPaidAmount(team));
-    }
-
-    function getTeamPaymentStatusLabel(team) {
-      if (!team) return '';
-      if (team.partialPayment) return 'Pago parcial';
-      if (team.status === 'PENDING') return 'Pendiente de verificación';
-      return 'Pago completo';
     }
 
     function toggleTeamPartialPayment(teamId, isChecked) {
@@ -820,15 +838,15 @@
       const total = getTeamTotalFee(team);
       team.partialPayment = Boolean(isChecked);
       if (team.partialPayment) {
-        if (typeof team.amountPaid !== 'number' || team.amountPaid >= total) {
-          team.amountPaid = 0;
+        if (typeof team.paidAmount !== 'number' || isNaN(team.paidAmount) || team.paidAmount >= total) {
+          team.paidAmount = 0;
         }
       } else {
-        team.amountPaid = team.status === 'PENDING' ? 0 : total;
+        team.paidAmount = total;
       }
       saveTournamentData({ saveMain: false, teamId: team.id });
       syncTeamToGoogleSheet(team, 'UPSERT');
-      showToast(team.partialPayment ? 'Pago parcial habilitado' : 'Marcado sin pago parcial', 'info');
+      showToast(team.partialPayment ? 'Pago parcial activado' : 'Marcado como pago completo', 'info');
       renderApp();
     }
 
@@ -838,163 +856,69 @@
       const total = getTeamTotalFee(team);
       const parsed = Math.max(0, Math.min(total, Number(rawVal) || 0));
       team.partialPayment = true;
-      team.amountPaid = parsed;
+      team.paidAmount = parsed;
       saveTournamentData({ saveMain: false, teamId: team.id });
       syncTeamToGoogleSheet(team, 'UPSERT');
-      showToast(`Pago parcial registrado: ${formatCurrencyARS(parsed)}`, 'success');
+      showToast(`Pago parcial actualizado: ${formatCurrencyARS(parsed)}`, 'success');
       renderApp();
     }
 
     function downloadTeamRosterTxt(teamId) {
       const team = getTeamById(teamId);
       if (!team) return;
-
       const players = Array.isArray(team.players) ? team.players : [];
       const membersCount = players.filter(p => p.isMember).length;
-      const nonMembersCount = players.length - membersCount;
-      const statusTxt = team.status === 'PENDING' ? 'Pendiente de aprobación' : 'Confirmado / Aprobado';
-      const zoneTxt = team.groupSlot ? `Grupo ${team.groupSlot.charAt(0)} (${team.groupSlot})` : 'Sin zona asignada';
+      const totalFee = getTeamTotalFee(team);
+      const paidAmount = getTeamPaidAmount(team);
+      const pendingBalance = getTeamPendingBalance(team);
+      const statusText = team.status === 'PENDING' ? 'PENDIENTE DE APROBACIÓN' : 'CONFIRMADO';
 
       const lines = [
         '============================================================',
         'COPA CENTENARIO 2026 - CLUB ATLÉTICO TEMPERLEY',
         'NÓMINA OFICIAL DE JUGADORES (LISTA DE BUENA FE)',
         '============================================================',
-        `Equipo: ${team.name} (${team.code || '-'})`,
-        `Estado: ${statusTxt}`,
-        `Zona: ${zoneTxt}`,
+        `Equipo: ${team.name || '-'} (${team.code || '-'})`,
+        `Estado: ${statusText}`,
+        `Zona / Posición: ${team.groupSlot ? `Grupo ${team.groupSlot.charAt(0)} (${team.groupSlot})` : 'Sin asignar'}`,
         `Responsable / Delegado: ${team.delegateName || '-'}`,
         `Teléfono / WhatsApp: ${team.delegatePhone || '-'}`,
         `N° Socio Responsable: ${team.delegateMemberId || '-'}`,
-        `Arancel Total: ${formatCurrencyARS(getTeamTotalFee(team))}`,
-        `Estado de Pago: ${getTeamPaymentStatusLabel(team)} | Abonado: ${formatCurrencyARS(getTeamPaidAmount(team))} | Saldo Pendiente: ${formatCurrencyARS(getTeamPendingBalance(team))}`,
+        `Total Jugadores: ${players.length} (${membersCount} socios / ${players.length - membersCount} no socios)`,
+        `Arancel Total: ${formatCurrencyARS(totalFee)} | Abonado: ${formatCurrencyARS(paidAmount)} | Saldo Pendiente: ${formatCurrencyARS(pendingBalance)}`,
         '------------------------------------------------------------',
         'JUGADORES INSCRIPTOS:',
-        ''
+        '------------------------------------------------------------'
       ];
 
       if (players.length === 0) {
-        lines.push('  (Sin jugadores cargados en la lista)');
+        lines.push('(Sin jugadores cargados)');
       } else {
         players.forEach((p, idx) => {
           const num = String(idx + 1).padStart(2, '0');
-          const memberInfo = p.isMember
+          const socioTag = p.isMember
             ? `Socio N° ${p.memberId || 'Sin número'}`
-            : 'No socio / Invitado';
-          lines.push(`${num}. ${p.name} — ${memberInfo}`);
+            : 'No socio';
+          lines.push(`${num}. ${p.name} — ${socioTag}`);
         });
       }
 
-      lines.push('');
-      lines.push('------------------------------------------------------------');
-      lines.push(`Resumen: ${players.length} jugadores (${membersCount} socios / ${nonMembersCount} no socios)`);
-      lines.push(`Generado el: ${new Date().toLocaleString('es-AR')}`);
       lines.push('============================================================');
 
-      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/plain;charset=utf-8' });
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
       const safeName = (team.name || 'equipo')
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '') || 'equipo';
-      const a = document.createElement('a');
+        .replace(/^-|-$/g, '');
       a.href = url;
-      a.download = `nomina-${safeName}.txt`;
+      a.download = `nomina-${safeName || 'equipo'}.txt`;
       a.click();
       URL.revokeObjectURL(url);
       showToast(`Nómina de ${team.name} descargada (.txt)`, 'success');
-    }
-
-    function resetTeamFilters() {
-      uiState.teamFilterSearch = '';
-      uiState.teamFilterGroup = 'ALL';
-      uiState.teamFilterPayment = 'ALL';
-      uiState.teamFilterStatus = 'ALL';
-      uiState.teamFilterRoster = 'ALL';
-      uiState.teamSortBy = 'ORDER';
-      renderApp();
-    }
-
-    function getGoogleAppsScriptTemplate() {
-      return `function doPost(e) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-  var headers = [
-    'ID Equipo',
-    'Equipo',
-    'Sigla',
-    'Estado',
-    'Zona / Slot',
-    'Responsable',
-    'Teléfono / WhatsApp',
-    'N° Socio Responsable',
-    'Cant. Jugadores',
-    'Cant. Socios',
-    'Arancel Declarado',
-    'Estado de Pago',
-    'Monto Abonado',
-    'Saldo Pendiente',
-    'Última Actualización'
-  ];
-
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(headers);
-    sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#0F172A').setFontColor('#FFFFFF');
-    sheet.setFrozenRows(1);
-  }
-
-  var payload = JSON.parse(e.postData.contents);
-  var items = Array.isArray(payload.teams) ? payload.teams : [payload];
-
-  items.forEach(function(item) {
-    var data = sheet.getDataRange().getValues();
-    var rowIndex = -1;
-    for (var i = 1; i < data.length; i++) {
-      if (String(data[i][0]) === String(item.teamId)) {
-        rowIndex = i + 1;
-        break;
-      }
-    }
-
-    if (item.action === 'DELETE') {
-      if (rowIndex !== -1) {
-        sheet.deleteRow(rowIndex);
-      }
-      return;
-    }
-
-    var rowValues = [
-      item.teamId || '',
-      item.teamName || '',
-      item.teamCode || '',
-      item.statusLabel || '',
-      item.groupSlot || 'Sin asignar',
-      item.delegateName || '',
-      item.delegatePhone || '',
-      item.delegateMemberId || '',
-      item.playersCount || 0,
-      item.membersCount || 0,
-      item.totalFee || 0,
-      item.paymentStatus || '',
-      item.amountPaid || 0,
-      item.pendingBalance || 0,
-      new Date().toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })
-    ];
-
-    if (rowIndex !== -1) {
-      sheet.getRange(rowIndex, 1, 1, rowValues.length).setValues([rowValues]);
-    } else {
-      sheet.appendRow(rowValues);
-    }
-  });
-
-  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
-}`;
-    }
-
-    function copyGoogleAppsScriptCode() {
-      copyTextToClipboard(getGoogleAppsScriptTemplate(), 'Código Apps Script copiado al portapapeles');
     }
 
     function buildGoogleSheetTeamPayload(team, action = 'UPSERT') {
@@ -1002,8 +926,12 @@
       const players = Array.isArray(team.players) ? team.players : [];
       const membersCount = players.filter(p => p.isMember).length;
       const totalFee = getTeamTotalFee(team);
-      const amountPaid = getTeamPaidAmount(team);
+      const paidAmount = getTeamPaidAmount(team);
       const pendingBalance = getTeamPendingBalance(team);
+      const paymentStatusLabel = team.partialPayment
+        ? (pendingBalance > 0 ? 'Pago parcial' : 'Pago completo')
+        : 'Pago completo';
+
       return {
         action,
         teamId: team.id,
@@ -1017,8 +945,8 @@
         playersCount: players.length,
         membersCount,
         totalFee,
-        paymentStatus: getTeamPaymentStatusLabel(team),
-        amountPaid,
+        paymentStatusLabel,
+        paidAmount,
         pendingBalance
       };
     }
@@ -1083,6 +1011,87 @@
       saveTournamentData({ saveMain: true });
       showToast(clean ? 'Conexión con Google Sheets guardada' : 'URL de Google Sheets eliminada', 'success');
       renderApp();
+    }
+
+    function copyGoogleAppsScriptCode() {
+      const scriptLines = [
+        'function doPost(e) {',
+        '  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();',
+        '  var headers = [',
+        "    'ID Equipo',",
+        "    'Equipo',",
+        "    'Sigla',",
+        "    'Estado',",
+        "    'Zona / Slot',",
+        "    'Responsable',",
+        "    'Teléfono / WhatsApp',",
+        "    'N° Socio Responsable',",
+        "    'Cant. Jugadores',",
+        "    'Cant. Socios',",
+        "    'Arancel Declarado',",
+        "    'Estado de Pago',",
+        "    'Monto Abonado',",
+        "    'Saldo Pendiente',",
+        "    'Última Actualización'",
+        '  ];',
+        '',
+        '  if (sheet.getLastRow() === 0) {',
+        '    sheet.appendRow(headers);',
+        "    sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#0F172A').setFontColor('#FFFFFF');",
+        '    sheet.setFrozenRows(1);',
+        '  } else if (sheet.getLastColumn() < headers.length) {',
+        '    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);',
+        '  }',
+        '',
+        '  var payload = JSON.parse(e.postData.contents);',
+        '  var items = Array.isArray(payload.teams) ? payload.teams : [payload];',
+        '',
+        '  items.forEach(function(item) {',
+        '    var data = sheet.getDataRange().getValues();',
+        '    var rowIndex = -1;',
+        '    for (var i = 1; i < data.length; i++) {',
+        '      if (String(data[i][0]) === String(item.teamId)) {',
+        '        rowIndex = i + 1;',
+        '        break;',
+        '      }',
+        '    }',
+        '',
+        "    if (item.action === 'DELETE') {",
+        '      if (rowIndex !== -1) {',
+        '        sheet.deleteRow(rowIndex);',
+        '      }',
+        '      return;',
+        '    }',
+        '',
+        '    var rowValues = [',
+        "      item.teamId || '',",
+        "      item.teamName || '',",
+        "      item.teamCode || '',",
+        "      item.statusLabel || '',",
+        "      item.groupSlot || 'Sin asignar',",
+        "      item.delegateName || '',",
+        "      item.delegatePhone || '',",
+        "      item.delegateMemberId || '',",
+        '      item.playersCount || 0,',
+        '      item.membersCount || 0,',
+        '      item.totalFee || 0,',
+        "      item.paymentStatusLabel || 'Pago completo',",
+        '      item.paidAmount !== undefined ? item.paidAmount : (item.totalFee || 0),',
+        '      item.pendingBalance || 0,',
+        "      new Date().toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })",
+        '    ];',
+        '',
+        '    if (rowIndex !== -1) {',
+        '      sheet.getRange(rowIndex, 1, 1, rowValues.length).setValues([rowValues]);',
+        '    } else {',
+        '      sheet.appendRow(rowValues);',
+        '    }',
+        '  });',
+        '',
+        "  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);",
+        '}'
+      ];
+      copyTextToClipboard(scriptLines.join('\n'), 'Código de Google Apps Script copiado');
     }
 
     function formatPhoneForWhatsApp(rawPhone) {
@@ -1153,7 +1162,7 @@
 
     function getTeamById(teamId) {
       if (!teamId) return null;
-      return tournamentData.teams.find(t => t.id === teamId) || null;
+      return tournamentData.teams.find(t => t.id === teamId || t.docId === teamId) || null;
     }
 
     function getTeamByGroupSlot(slot) {
@@ -2549,15 +2558,18 @@
       }
 
       const cleanName = draft.teamName.trim();
-      const duplicate = tournamentData.teams.some(t => t.name.trim().toLowerCase() === cleanName.toLowerCase());
-      if (duplicate) {
-        showToast('Ya existe un equipo registrado con ese nombre', 'error');
+      const existing = tournamentData.teams.find(t => t.name.trim().toLowerCase() === cleanName.toLowerCase());
+      if (existing) {
+        const statusHint = existing.status === 'PENDING' ? ' (tiene una solicitud pendiente de aprobación)' : ' (ya está confirmado en el torneo)';
+        showToast(`Ya existe un equipo registrado con el nombre "${existing.name}"${statusHint}`, 'error');
         return;
       }
 
       const cleanCode = draft.teamCode.trim().toUpperCase().slice(0, 4);
+      const newId = 'team_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
       const newTeam = {
-        id: 'team_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        id: newId,
+        docId: newId,
         name: cleanName,
         code: cleanCode,
         status: 'PENDING',
@@ -2572,6 +2584,8 @@
         delegatePhone: draft.delegatePhone.trim(),
         delegateMemberId: draft.delegateMemberId.trim(),
         totalFee: stats.totalFee,
+        partialPayment: false,
+        paidAmount: stats.totalFee,
         paymentProofUrl: draft.paymentProofUrl,
         createdAt: Date.now(),
         players: draft.players.map(p => ({
@@ -3643,7 +3657,7 @@
     }
 
     // -------------------------------------------------------------------
-    // 14. ACCIONES DEL ADMINISTRADOR (APROBACIÓN, EQUIPOS, RESULTADOS, TARJETAS)
+    // 14. ACCIONES DEL ADMINISTRADOR (APROBACIÓN, PURGA, EQUIPOS, RESULTADOS)
     // -------------------------------------------------------------------
     function updatePaymentAlias(newAlias) {
       const clean = (newAlias || '').trim();
@@ -3666,29 +3680,20 @@
 
     function approveTeamRegistration(teamId) {
       const team = getTeamById(teamId);
-      if (!team) {
-        showToast('No se encontró el equipo seleccionado', 'error');
-        return;
-      }
+      if (!team) return;
       if (getApprovedTeams().length >= 15) {
         showToast('Ya hay 15 equipos aprobados (cupo máximo alcanzado)', 'error');
         return;
       }
       team.status = 'APPROVED';
-      team.approvedAt = Date.now();
-      if (!team.partialPayment) {
-        team.amountPaid = getTeamTotalFee(team);
-      }
-      uiState.recentlyApprovedTeamId = team.id;
       uiState.adminSelectedTeamId = team.id;
-      if (uiState.teamFilterStatus === 'PENDING') {
-        uiState.teamFilterStatus = 'ALL';
+      if (uiState.adminTeamFilterStatus === 'PENDING') {
+        uiState.adminTeamFilterStatus = 'ALL';
       }
-
-      renderApp();
-      showToast(`¡${team.name} fue aprobado e incorporado al torneo!`, 'success');
       saveTournamentData({ saveMain: false, teamId: team.id });
       syncTeamToGoogleSheet(team, 'UPSERT');
+      showToast(`¡${team.name} fue aprobado e incorporado al torneo!`, 'success');
+      renderApp();
     }
 
     function rejectTeamRegistration(teamId) {
@@ -3698,14 +3703,66 @@
         'Rechazar y Eliminar Solicitud',
         `¿Confirmás rechazar y eliminar la solicitud de "${team.name}"?`,
         () => {
-          const targetDocId = team.docId || teamId;
-          tournamentData.teams = tournamentData.teams.filter(t => t.id !== teamId);
-          saveTournamentData({ saveMain: false, deletedTeamId: targetDocId });
+          const targetDocId = team.docId || team.id;
+          const targetName = team.name;
+          tournamentData.teams = tournamentData.teams.filter(t => t.id !== team.id && t.docId !== targetDocId);
+          saveTournamentData({ saveMain: false, deletedTeamId: team.id, deletedDocId: targetDocId, deletedTeamName: targetName });
           syncTeamToGoogleSheet(team, 'DELETE');
           showToast('Solicitud rechazada y eliminada', 'info');
           renderApp();
         }
       );
+    }
+
+    function openPurgeTeamNameModal() {
+      const modalRoot = document.getElementById('modal-root');
+      modalRoot.classList.remove('hidden');
+      modalRoot.classList.add('flex');
+      modalRoot.innerHTML = `
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase text-amber-700">Limpieza de Base de Datos</span>
+              <h3 class="font-sport text-xl font-bold uppercase text-slate-900">Liberar Nombre de Equipo</h3>
+            </div>
+            <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Si borraste un equipo de prueba y el formulario dice que el nombre ya existe, escribilo acá para eliminar cualquier registro residual en la nube.
+          </p>
+          <form onsubmit="submitPurgeTeamName(event)" class="space-y-3 text-xs">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Nombre exacto del equipo a liberar *</label>
+              <input id="purge-team-name-input" type="text" required placeholder="Ej: Recibimientos CAT" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold text-sm text-slate-900" />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-slate-600 font-bold hover:bg-slate-100">Cancelar</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold">🧹 Purgar y Liberar</button>
+            </div>
+          </form>
+        </div>
+      `;
+      setTimeout(() => document.getElementById('purge-team-name-input')?.focus(), 50);
+    }
+
+    async function submitPurgeTeamName(e) {
+      e.preventDefault();
+      const rawName = (document.getElementById('purge-team-name-input')?.value || '').trim();
+      if (!rawName) return;
+      const norm = rawName.toLowerCase();
+      const matched = tournamentData.teams.filter(t => String(t.name || '').trim().toLowerCase() === norm);
+      tournamentData.teams = tournamentData.teams.filter(t => String(t.name || '').trim().toLowerCase() !== norm);
+      persistLocalFallbackData();
+      closeModal();
+      renderApp();
+
+      for (const m of matched) {
+        await purgeTeamFromCloud({ teamId: m.id, docId: m.docId || m.id, teamName: rawName });
+        syncTeamToGoogleSheet(m, 'DELETE');
+      }
+      await purgeTeamFromCloud({ teamName: rawName });
+      showToast(`Nombre "${rawName}" liberado en la base de datos`, 'success');
+      renderApp();
     }
 
     function openTeamRosterPreviewModal(teamId) {
@@ -3742,7 +3799,10 @@
             `).join('')}
           </div>
 
-          <div class="flex justify-end gap-2">
+          <div class="flex justify-between gap-2">
+            <button type="button" onclick="downloadTeamRosterTxt('${team.id}')" class="px-4 py-2 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold text-xs">
+              📄 Descargar Nómina (.txt)
+            </button>
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">
               Cerrar
             </button>
@@ -3762,7 +3822,7 @@
           <div class="flex items-center justify-between border-b border-slate-200 pb-3">
             <div>
               <span class="text-[11px] font-bold uppercase text-[#0077B6]">Comprobante de Transferencia</span>
-              <h3 class="font-sport text-xl font-bold uppercase text-slate-900">${escapeHtml(team.name)} • ${formatCurrencyARS(team.totalFee || BASE_INSCRIPTION_FEE)}</h3>
+              <h3 class="font-sport text-xl font-bold uppercase text-slate-900">${escapeHtml(team.name)} • ${formatCurrencyARS(getTeamTotalFee(team))}</h3>
             </div>
             <button type="button" onclick="closeModal()" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
           </div>
@@ -3839,8 +3899,10 @@
 
       if (!name || !code) return;
 
+      const newId = 'team_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
       const newTeam = {
-        id: 'team_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        id: newId,
+        docId: newId,
         name,
         code,
         status: 'APPROVED',
@@ -3851,6 +3913,10 @@
         crestShape: 'classic',
         crestPattern: 'diagonal',
         customCrestUrl: null,
+        totalFee: BASE_INSCRIPTION_FEE,
+        partialPayment: false,
+        paidAmount: BASE_INSCRIPTION_FEE,
+        createdAt: Date.now(),
         players: []
       };
 
@@ -3875,11 +3941,12 @@
         'Eliminar Equipo',
         `¿Confirmás eliminar definitivamente a "${team.name}"?`,
         () => {
-          const targetDocId = team.docId || teamId;
-          tournamentData.teams = tournamentData.teams.filter(t => t.id !== teamId);
+          const targetDocId = team.docId || team.id;
+          const targetName = team.name;
+          tournamentData.teams = tournamentData.teams.filter(t => t.id !== team.id && t.docId !== targetDocId);
           uiState.adminSelectedTeamId = tournamentData.teams[0]?.id || '';
           syncKnockoutBracket();
-          saveTournamentData({ saveMain: true, deletedTeamId: targetDocId });
+          saveTournamentData({ saveMain: true, deletedTeamId: team.id, deletedDocId: targetDocId, deletedTeamName: targetName });
           syncTeamToGoogleSheet(team, 'DELETE');
           showToast('Equipo eliminado', 'info');
           renderApp();
@@ -4241,7 +4308,6 @@
           m.awayGoals = ag;
           m.status = 'FINISHED';
           m.goalEvents = [];
-          m.cardEvents = [];
 
           for (let i = 0; i < hg; i++) {
             const p = homeT?.players[Math.floor(Math.random() * homeT.players.length)];
@@ -4311,18 +4377,18 @@
         'Reiniciar Torneo a Blanco',
         'Se borrarán todos los equipos, inscripciones y resultados, dejando el torneo en blanco con el fixture precargado. ¿Continuar?',
         () => {
-          const oldIds = tournamentData.teams.map(t => t.id);
+          const oldTeams = [...tournamentData.teams];
           const preservedPrizes = Array.isArray(tournamentData.prizes) ? tournamentData.prizes : [];
           const preservedBlocks = getHomeBlocksConfig().map(b => ({ id: b.id, enabled: b.enabled }));
           const preservedStats = getHomeStatsConfig();
-          const preservedSheetUrl = tournamentData.googleSheetWebhookUrl || '';
+          const preservedWebhook = tournamentData.googleSheetWebhookUrl || '';
           tournamentData = createInitialData();
           tournamentData.prizes = preservedPrizes;
           tournamentData.homeBlocks = preservedBlocks;
           tournamentData.homeStatsConfig = preservedStats;
-          tournamentData.googleSheetWebhookUrl = preservedSheetUrl;
-          oldIds.forEach(id => {
-            if (currentUser && db) deleteDoc(getTeamDocRef(id)).catch(() => {});
+          tournamentData.googleSheetWebhookUrl = preservedWebhook;
+          oldTeams.forEach(t => {
+            purgeTeamFromCloud({ teamId: t.id, docId: t.docId || t.id, teamName: t.name });
           });
           saveTournamentData({ saveMain: true, saveAllTeams: true });
           showToast('Torneo reiniciado a blanco', 'info');
@@ -4370,7 +4436,7 @@
     }
 
     // -------------------------------------------------------------------
-    // 15. RENDERIZADO DE VISTAS PÚBLICAS (HOME, INSCRIPCIÓN, POSICIONES, TARJETAS)
+    // 15. RENDERIZADO DE VISTAS PÚBLICAS (HOME, INSCRIPCIÓN, TABLAS)
     // -------------------------------------------------------------------
     function renderNavigation() {
       const nav = document.getElementById('main-nav');
@@ -4479,7 +4545,6 @@
     function renderHomeView() {
       const approvedTeams = getApprovedTeams();
       const totalTeams = approvedTeams.length;
-      const spotsLeft = Math.max(0, 15 - totalTeams);
       const regOpen = tournamentData.registrationOpen !== false;
       const liveMatches = tournamentData.matches.filter(m => m.status === 'LIVE');
       const nextMatches = tournamentData.matches.filter(m => m.status === 'SCHEDULED').slice(0, 4);
@@ -4487,7 +4552,6 @@
 
       const blockRenderers = {
         hero: () => `
-          <!-- Banner Principal de Invitación a la Inscripción -->
           <div class="bg-gradient-to-br from-[#0F172A] via-[#0C2D48] to-[#0077B6] text-white rounded-3xl p-6 sm:p-9 shadow-xl border-b-4 border-[#009EE3]">
             <div class="max-w-3xl space-y-4">
               <div class="flex flex-wrap items-center gap-2">
@@ -4531,7 +4595,6 @@
             : 'grid-cols-2 lg:grid-cols-4';
 
           return `
-            <!-- Indicadores Rápidos (${statsCfg.columns} Tarjetas) -->
             <div class="grid ${gridColsClass} gap-3 sm:gap-4">
               ${cardsToRender.map(card => `
                 <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
@@ -4545,7 +4608,6 @@
         },
         prizes: () => renderHomePrizesSection(),
         matches: () => `
-          <!-- Partidos En Vivo o Próximos -->
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="font-sport text-2xl font-bold uppercase text-slate-900">
@@ -4561,7 +4623,6 @@
           </div>
         `,
         teams: () => `
-          <!-- Equipos Participantes Confirmados -->
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
               <div>
@@ -4682,7 +4743,6 @@
           </div>
 
           <form onsubmit="submitRegistrationForm(event)" class="space-y-5">
-            <!-- 1. Identidad del Equipo y Escudo -->
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
               <h3 class="font-sport text-xl font-bold uppercase text-slate-900 border-b border-slate-200 pb-2">1. Identidad del Equipo y Escudo</h3>
 
@@ -4712,7 +4772,6 @@
                 </div>
               </div>
 
-              <!-- Escudo del Equipo -->
               <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col md:flex-row items-center gap-4">
                 <div class="flex flex-col items-center gap-2 shrink-0">
                   <div id="reg-crest-preview-wrap" class="p-2 rounded-2xl bg-white border border-slate-200 shadow-2xs">
@@ -4762,7 +4821,6 @@
               </div>
             </div>
 
-            <!-- 2. Datos del Responsable / Delegado -->
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
               <h3 class="font-sport text-xl font-bold uppercase text-slate-900 border-b border-slate-200 pb-2">2. Responsable del Equipo (Delegado)</h3>
 
@@ -4797,7 +4855,7 @@
                     pattern="[0-9]*"
                     required
                     value="${escapeHtml(draft.delegateMemberId)}"
-                    oninput="this.value=this.value.replace(/\\D/g,''); uiState.regDraft.delegateMemberId=this.value; updateRegistrationStatusUI();"
+                    oninput="this.value=this.value.replace(/\D/g,''); uiState.regDraft.delegateMemberId=this.value; updateRegistrationStatusUI();"
                     placeholder="Ej: 45890"
                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold text-slate-900"
                   />
@@ -4805,7 +4863,6 @@
               </div>
             </div>
 
-            <!-- 3. Lista de Buena Fe -->
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
                 <div>
@@ -4822,7 +4879,6 @@
                 </div>
               </div>
 
-              <!-- Agregar Jugador a la Lista -->
               <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
                   <div class="sm:col-span-5">
@@ -4853,7 +4909,7 @@
                       type="text"
                       inputmode="numeric"
                       pattern="[0-9]*"
-                      oninput="this.value=this.value.replace(/\\D/g,'')"
+                      oninput="this.value=this.value.replace(/\D/g,'')"
                       placeholder="N° de socio *"
                       class="w-full px-3 py-2 rounded-xl border-2 border-[#009EE3] bg-white font-bold text-slate-900"
                     />
@@ -4877,7 +4933,6 @@
                 </div>
               </div>
 
-              <!-- Listado de Jugadores Agregados -->
               ${draft.players.length === 0
                 ? `<div class="p-6 rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-500">
                     Aún no agregaste jugadores a la lista de buena fe.
@@ -4908,7 +4963,7 @@
                               inputmode="numeric"
                               pattern="[0-9]*"
                               value="${escapeHtml(p.memberId || '')}"
-                              oninput="this.value=this.value.replace(/\\D/g,''); updateRegistrationPlayerMemberId('${p.id}', this.value, this)"
+                              oninput="this.value=this.value.replace(/\D/g,''); updateRegistrationPlayerMemberId('${p.id}', this.value, this)"
                               placeholder="N° Socio *"
                               class="w-28 px-2.5 py-1.5 rounded-lg border-2 ${p.memberId ? 'border-emerald-400' : 'border-red-400'} font-bold text-slate-900"
                             />
@@ -4926,7 +4981,6 @@
               }
             </div>
 
-            <!-- 4. Cálculo de Arancel y Comprobante de Transferencia -->
             <div class="bg-white rounded-2xl border-2 border-[#009EE3] p-5 shadow-sm space-y-4">
               <h3 class="font-sport text-xl font-bold uppercase text-slate-900 border-b border-slate-200 pb-2">4. Arancel Total y Comprobante de Transferencia</h3>
 
@@ -4972,7 +5026,6 @@
                 </div>
               </div>
 
-              <!-- Checklist de Validación -->
               <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px] font-bold">
                 <span id="reg-check-team" class="${stats.hasTeamName && stats.hasTeamCode ? 'text-emerald-600' : 'text-slate-500'}">
                   ${stats.hasTeamName && stats.hasTeamCode ? '✅' : '⬜'} Nombre y sigla del equipo
@@ -5117,7 +5170,6 @@
             }).join('')}
           </div>
 
-          <!-- Tabla Extra: Mejores Segundos -->
           <div class="bg-white rounded-2xl border-2 border-[#009EE3] shadow-sm overflow-hidden">
             <div class="bg-[#0F172A] text-white px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-[#009EE3]">
               <div class="flex items-center gap-2.5">
@@ -5252,7 +5304,6 @@
             </div>
           </div>
 
-          <!-- Filtros -->
           <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col md:flex-row gap-3">
             <div class="flex flex-wrap gap-1.5">
               ${['ALL', 'Sábado', 'Domingo'].map(d => `
@@ -5290,7 +5341,6 @@
             />
           </div>
 
-          <!-- Listado de Partidos -->
           ${filtered.length === 0
             ? `<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm">
                 No se encontraron partidos con los filtros seleccionados.
@@ -5386,7 +5436,6 @@
               </div>`
             : ''
           }
-
           ${(yellowSummary.length > 0 || redSummary.length > 0)
             ? `<div class="pt-1.5 ${scorersSummary.length === 0 ? 'border-t border-slate-100' : ''} text-[11px] text-slate-500 flex items-center gap-3 flex-wrap">
                 ${yellowSummary.length > 0 ? `<span><strong class="text-amber-700">🟨 Amarillas:</strong> ${escapeHtml(yellowSummary.join(', '))}</span>` : ''}
@@ -5704,6 +5753,84 @@
     // -------------------------------------------------------------------
     // 16. PANEL DE ADMINISTRACIÓN / PLANILLEROS
     // -------------------------------------------------------------------
+    function getFilteredAdminTeams() {
+      const searchLower = (uiState.adminTeamSearch || '').trim().toLowerCase();
+      let list = [...tournamentData.teams];
+
+      if (uiState.adminTeamFilterStatus === 'APPROVED') {
+        list = list.filter(isTeamApproved);
+      } else if (uiState.adminTeamFilterStatus === 'PENDING') {
+        list = list.filter(t => !isTeamApproved(t));
+      }
+
+      if (uiState.adminTeamFilterZone === 'WITH_ZONE') {
+        list = list.filter(t => Boolean(t.groupSlot));
+      } else if (uiState.adminTeamFilterZone === 'NO_ZONE') {
+        list = list.filter(t => !t.groupSlot);
+      } else if (TOURNAMENT_GROUPS.includes(uiState.adminTeamFilterZone)) {
+        list = list.filter(t => t.groupSlot && t.groupSlot.startsWith(uiState.adminTeamFilterZone));
+      }
+
+      if (uiState.adminTeamFilterPayment === 'PENDING_BALANCE') {
+        list = list.filter(t => getTeamPendingBalance(t) > 0);
+      } else if (uiState.adminTeamFilterPayment === 'PARTIAL') {
+        list = list.filter(t => Boolean(t.partialPayment));
+      } else if (uiState.adminTeamFilterPayment === 'PAID_FULL') {
+        list = list.filter(t => getTeamPendingBalance(t) === 0);
+      }
+
+      if (uiState.adminTeamFilterSquad === 'COMPLETE') {
+        list = list.filter(t => {
+          const cnt = t.players.length;
+          const mem = t.players.filter(p => p.isMember).length;
+          return cnt >= MIN_PLAYERS_REQUIRED && cnt <= MAX_PLAYERS_ALLOWED && mem >= MIN_MEMBERS_REQUIRED;
+        });
+      } else if (uiState.adminTeamFilterSquad === 'INCOMPLETE') {
+        list = list.filter(t => {
+          const cnt = t.players.length;
+          const mem = t.players.filter(p => p.isMember).length;
+          return cnt < MIN_PLAYERS_REQUIRED || cnt > MAX_PLAYERS_ALLOWED || mem < MIN_MEMBERS_REQUIRED;
+        });
+      }
+
+      if (searchLower) {
+        list = list.filter(t => {
+          const name = (t.name || '').toLowerCase();
+          const code = (t.code || '').toLowerCase();
+          const del = (t.delegateName || '').toLowerCase();
+          const socio = (t.delegateMemberId || '').toLowerCase();
+          return name.includes(searchLower) || code.includes(searchLower) || del.includes(searchLower) || socio.includes(searchLower);
+        });
+      }
+
+      list.sort((a, b) => {
+        if (uiState.adminTeamSort === 'BALANCE_DESC') {
+          return getTeamPendingBalance(b) - getTeamPendingBalance(a);
+        }
+        if (uiState.adminTeamSort === 'ZONE') {
+          const za = a.groupSlot || 'ZZZ';
+          const zb = b.groupSlot || 'ZZZ';
+          if (za !== zb) return za.localeCompare(zb);
+        }
+        if (uiState.adminTeamSort === 'RECENT') {
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        }
+        return (a.name || '').localeCompare(b.name || '');
+      });
+
+      return list;
+    }
+
+    function resetAdminTeamFilters() {
+      uiState.adminTeamFilterZone = 'ALL';
+      uiState.adminTeamFilterPayment = 'ALL';
+      uiState.adminTeamFilterStatus = 'ALL';
+      uiState.adminTeamFilterSquad = 'ALL';
+      uiState.adminTeamSearch = '';
+      uiState.adminTeamSort = 'NAME';
+      renderApp();
+    }
+
     function renderAdminView() {
       const pendingTeams = getPendingTeams();
       const approvedTeams = getApprovedTeams();
@@ -5718,7 +5845,6 @@
 
         subContentHtml = `
           <div class="space-y-6">
-            <!-- 1. Gestor Interno de Bloques de la Home -->
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
                 <div>
@@ -5798,7 +5924,6 @@
               </div>
             </div>
 
-            <!-- 2. Configuración de Indicadores Rápidos (Esquema de 3 o 4 Tarjetas) -->
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-5">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
                 <div>
@@ -5843,7 +5968,6 @@
                 </div>
               </div>
 
-              <!-- Vista Previa y Selector por Posición -->
               <div class="grid grid-cols-1 ${statsCfg.columns === 3 ? 'md:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4'} gap-3">
                 ${statsCfg.selectedIds.slice(0, statsCfg.columns).map((selectedId, idx) => {
                   const cardObj = statsCatalog.find(c => c.id === selectedId) || statsCatalog[0];
@@ -5896,7 +6020,6 @@
                 }).join('')}
               </div>
 
-              <!-- Catálogo Rápido de Tarjetas Disponibles -->
               <div class="space-y-2">
                 <span class="block text-xs font-extrabold uppercase text-slate-700">Catálogo de Tarjetas (Clic para incluir o cambiar):</span>
                 <div class="flex flex-wrap gap-2">
@@ -5936,7 +6059,6 @@
                 </div>
               </div>
 
-              <!-- Crear Tarjeta Personalizada -->
               <form onsubmit="addCustomHomeStatCard(event)" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end text-xs">
                 <div class="sm:col-span-3">
                   <label class="block font-bold text-slate-700 mb-1">Título Superior</label>
@@ -5963,7 +6085,6 @@
               </form>
             </div>
 
-            <!-- 3. Gestor de Premios del Torneo -->
             <div class="bg-white rounded-2xl border-2 border-[#009EE3] p-5 shadow-2xs space-y-5">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
                 <div>
@@ -5973,7 +6094,6 @@
                 </div>
               </div>
 
-              <!-- Formulario para Agregar Nuevo Premio -->
               <form onsubmit="addTournamentPrize(event)" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
                 <span class="block font-extrabold uppercase text-slate-800">+ Nuevo Premio</span>
 
@@ -6058,7 +6178,6 @@
                 </div>
               </form>
 
-              <!-- Listado de Premios Cargados -->
               ${prizes.length === 0
                 ? `<div class="p-6 rounded-2xl border border-dashed border-slate-300 text-center text-xs text-slate-500">
                     Todavía no cargaste premios. Usá el formulario de arriba para agregar el 1° Puesto, 2° Puesto o distinciones especiales.
@@ -6175,7 +6294,6 @@
 
         subContentHtml = `
           <div class="space-y-5">
-            <!-- Controles Ceremoniales del Sorteo -->
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
               <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
                 <div>
@@ -6221,7 +6339,6 @@
                 </div>
               </div>
 
-              <!-- Placas Gráficas Descargables -->
               <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div>
                   <span class="font-extrabold text-slate-800">📸 Descargar Placas Gráficas (PNG):</span>
@@ -6242,7 +6359,6 @@
                 </div>
               </div>
 
-              <!-- Equipos Pendientes de Sorteo -->
               ${unassignedTeams.length > 0 ? `
                 <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
                   <span class="text-xs font-extrabold uppercase text-amber-800">Equipos en el Bolillero (${unassignedTeams.length} sin zona asignada):</span>
@@ -6257,7 +6373,6 @@
                 </div>
               ` : ''}
 
-              <!-- Grilla de los 5 Grupos y sus 15 Espacios (A1..E3) -->
               <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 ${TOURNAMENT_GROUPS.map(g => {
                   const slots = [`${g}1`, `${g}2`, `${g}3`];
@@ -6552,68 +6667,15 @@
           </div>
         `;
       } else if (uiState.adminSubTab === 'equipos') {
-        const searchTerm = (uiState.teamFilterSearch || '').trim().toLowerCase();
-        const filteredTeams = tournamentData.teams
-          .filter(t => {
-            if (uiState.teamFilterStatus === 'APPROVED' && !isTeamApproved(t)) return false;
-            if (uiState.teamFilterStatus === 'PENDING' && isTeamApproved(t)) return false;
-
-            if (uiState.teamFilterGroup === 'UNASSIGNED' && t.groupSlot) return false;
-            if (uiState.teamFilterGroup === 'ASSIGNED' && !t.groupSlot) return false;
-            if (TOURNAMENT_GROUPS.includes(uiState.teamFilterGroup) && (t.groupSlot ? t.groupSlot.charAt(0) : '') !== uiState.teamFilterGroup) return false;
-
-            const pendingBal = getTeamPendingBalance(t);
-            if (uiState.teamFilterPayment === 'PARTIAL' && !t.partialPayment) return false;
-            if (uiState.teamFilterPayment === 'PENDING_AMOUNT' && pendingBal <= 0) return false;
-            if (uiState.teamFilterPayment === 'PAID_FULL' && pendingBal > 0) return false;
-
-            const pCount = Array.isArray(t.players) ? t.players.length : 0;
-            if (uiState.teamFilterRoster === 'INCOMPLETE_ROSTER' && pCount >= MIN_PLAYERS_REQUIRED) return false;
-            if (uiState.teamFilterRoster === 'COMPLETE_ROSTER' && pCount < MIN_PLAYERS_REQUIRED) return false;
-
-            if (searchTerm) {
-              const hay = `${t.name || ''} ${t.code || ''} ${t.delegateName || ''} ${t.delegateMemberId || ''} ${t.groupSlot || ''}`.toLowerCase();
-              if (!hay.includes(searchTerm)) return false;
-            }
-            return true;
-          })
-          .sort((a, b) => {
-            if (uiState.teamSortBy === 'PENDING_DESC') {
-              return getTeamPendingBalance(b) - getTeamPendingBalance(a);
-            }
-            if (uiState.teamSortBy === 'NAME_ASC') {
-              return (a.name || '').localeCompare(b.name || '');
-            }
-            if (uiState.teamSortBy === 'GROUP_ASC') {
-              return (a.groupSlot || 'ZZ').localeCompare(b.groupSlot || 'ZZ');
-            }
-            return 0;
-          });
-
-        const hasActiveTeamFilters =
-          Boolean(searchTerm) ||
-          uiState.teamFilterGroup !== 'ALL' ||
-          uiState.teamFilterPayment !== 'ALL' ||
-          uiState.teamFilterStatus !== 'ALL' ||
-          uiState.teamFilterRoster !== 'ALL' ||
-          uiState.teamSortBy !== 'ORDER';
-
-        const totalFilteredPaid = filteredTeams.reduce((acc, t) => acc + getTeamPaidAmount(t), 0);
-        const totalFilteredPending = filteredTeams.reduce((acc, t) => acc + getTeamPendingBalance(t), 0);
-
-        const selectedTeam =
-          (uiState.adminSelectedTeamId ? getTeamById(uiState.adminSelectedTeamId) : null) ||
-          filteredTeams[0] ||
-          approvedTeams[0] ||
-          tournamentData.teams[0] ||
-          null;
+        const filteredTeams = getFilteredAdminTeams();
+        const selectedTeam = getTeamById(uiState.adminSelectedTeamId) || filteredTeams[0] || approvedTeams[0] || tournamentData.teams[0] || null;
         if (selectedTeam && uiState.adminSelectedTeamId !== selectedTeam.id) {
           uiState.adminSelectedTeamId = selectedTeam.id;
         }
+        const totalPendingDebt = tournamentData.teams.reduce((acc, t) => acc + getTeamPendingBalance(t), 0);
 
         subContentHtml = `
           <div class="space-y-5">
-            <!-- Bandeja de Solicitudes Pendientes de Aprobación -->
             <div class="bg-white rounded-2xl border-2 ${pendingTeams.length > 0 ? 'border-amber-400 shadow-sm' : 'border-slate-200'} p-4 sm:p-5 space-y-4">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
                 <div>
@@ -6623,7 +6685,7 @@
                   <h3 class="font-sport text-xl font-bold uppercase text-slate-900">
                     Solicitudes de Inscripción Pendientes (${pendingTeams.length})
                   </h3>
-                  <p class="text-xs text-slate-500">Revisá la lista de buena fe, el comprobante o registrá un pago parcial antes de habilitar el equipo.</p>
+                  <p class="text-xs text-slate-500">Revisá la lista de buena fe, descargá la nómina en .txt, anotá pagos parciales si corresponde y habilitá la participación.</p>
                 </div>
               </div>
 
@@ -6634,9 +6696,9 @@
                 : `<div class="space-y-3">
                     ${pendingTeams.map(pt => {
                       const membersCnt = pt.players.filter(p => p.isMember).length;
-                      const ptTotalFee = getTeamTotalFee(pt);
+                      const ptTotal = getTeamTotalFee(pt);
                       const ptPaid = getTeamPaidAmount(pt);
-                      const ptPending = getTeamPendingBalance(pt);
+                      const ptBalance = getTeamPendingBalance(pt);
                       return `
                         <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-300 space-y-3">
                           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -6647,11 +6709,7 @@
                                   <span class="font-sport text-lg font-bold uppercase text-slate-900">${escapeHtml(pt.name)}</span>
                                   <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-sport font-bold">${escapeHtml(pt.code || '')}</span>
                                   <span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 font-bold">⏳ Pendiente</span>
-                                  ${pt.partialPayment ? `
-                                    <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 border border-sky-300 font-bold">
-                                      💳 Pago parcial • Resta ${formatCurrencyARS(ptPending)}
-                                    </span>
-                                  ` : ''}
+                                  ${ptBalance > 0 ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-bold">Debe ${formatCurrencyARS(ptBalance)}</span>` : ''}
                                 </div>
                                 <p class="text-slate-700">
                                   <strong>Responsable:</strong> ${escapeHtml(pt.delegateName || '-')} •
@@ -6660,7 +6718,8 @@
                                 </p>
                                 <p class="text-slate-600">
                                   <strong>Plantel:</strong> ${pt.players.length} jugadores (${membersCnt} socios) •
-                                  <strong>Arancel total:</strong> <span class="font-extrabold text-emerald-700">${formatCurrencyARS(ptTotalFee)}</span>
+                                  <strong>Arancel:</strong> <span class="font-extrabold text-slate-900">${formatCurrencyARS(ptTotal)}</span> •
+                                  <strong>Abonado:</strong> <span class="font-extrabold text-emerald-700">${formatCurrencyARS(ptPaid)}</span>
                                 </p>
                               </div>
                             </div>
@@ -6676,8 +6735,7 @@
                               <button
                                 type="button"
                                 onclick="downloadTeamRosterTxt('${pt.id}')"
-                                class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-[#E0F5FE] text-slate-800 font-bold"
-                                title="Descargar lista de jugadores y N° de socio en .txt"
+                                class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-bold"
                               >
                                 📄 Nómina (.txt)
                               </button>
@@ -6716,37 +6774,34 @@
                             </div>
                           </div>
 
-                          <!-- Control de Pago Parcial en Solicitud Pendiente -->
                           <div class="pt-2.5 border-t border-amber-200/80 flex flex-wrap items-center justify-between gap-3 text-xs">
-                            <label class="inline-flex items-center gap-2 cursor-pointer font-bold text-slate-800 select-none">
+                            <label class="inline-flex items-center gap-2 cursor-pointer font-bold text-amber-950 select-none">
                               <input
                                 type="checkbox"
                                 ${pt.partialPayment ? 'checked' : ''}
                                 onchange="toggleTeamPartialPayment('${pt.id}', this.checked)"
                                 class="w-4 h-4 accent-[#009EE3] rounded"
                               />
-                              <span>💳 Hizo un pago parcial</span>
+                              <span>💳 Pago parcial (anotar cuánto pagó)</span>
                             </label>
 
                             ${pt.partialPayment ? `
                               <div class="flex flex-wrap items-center gap-2">
-                                <label class="font-bold text-slate-700">Monto pagado ($):</label>
+                                <label class="font-bold text-slate-700">Monto abonado ($):</label>
                                 <input
                                   type="number"
                                   min="0"
-                                  max="${ptTotalFee}"
+                                  max="${ptTotal}"
                                   step="1000"
                                   value="${ptPaid}"
                                   onchange="updateTeamPartialAmount('${pt.id}', this.value)"
                                   class="w-36 px-3 py-1.5 rounded-xl border-2 border-[#009EE3] bg-white font-extrabold text-slate-900"
                                 />
-                                <span class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 font-bold text-amber-900">
-                                  Saldo pendiente: ${formatCurrencyARS(ptPending)}
+                                <span class="px-2.5 py-1 rounded-lg ${ptBalance > 0 ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'} font-bold">
+                                  ${ptBalance > 0 ? `Saldo pendiente: ${formatCurrencyARS(ptBalance)}` : '✅ Saldo saldado'}
                                 </span>
                               </div>
-                            ` : `
-                              <span class="text-[11px] text-slate-500">Marcá la casilla si el equipo realizó una seña o transferencia parcial.</span>
-                            `}
+                            ` : ''}
                           </div>
                         </div>
                       `;
@@ -6755,160 +6810,6 @@
               }
             </div>
 
-            <!-- Buscador y Filtros de Equipos -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
-                <div>
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-[#0077B6]">Explorador y Estado de Cuentas</span>
-                  <h3 class="font-sport text-xl font-bold uppercase text-slate-900">
-                    Filtrar Equipos (${filteredTeams.length} de ${tournamentData.teams.length})
-                  </h3>
-                </div>
-                <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
-                  <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    Abonado: ${formatCurrencyARS(totalFilteredPaid)}
-                  </span>
-                  <span class="px-3 py-1 rounded-full ${totalFilteredPending > 0 ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-slate-100 text-slate-600'}">
-                    Pendiente de pago: ${formatCurrencyARS(totalFilteredPending)}
-                  </span>
-                  ${hasActiveTeamFilters ? `
-                    <button type="button" onclick="resetTeamFilters()" class="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">
-                      ✕ Limpiar filtros
-                    </button>
-                  ` : ''}
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs">
-                <input
-                  type="text"
-                  value="${escapeHtml(uiState.teamFilterSearch)}"
-                  oninput="uiState.teamFilterSearch=this.value; renderApp();"
-                  placeholder="🔍 Buscar equipo, sigla, delegado o socio..."
-                  class="lg:col-span-2 px-3.5 py-2 rounded-xl border border-slate-300 bg-white font-medium text-slate-900 focus:border-[#009EE3] focus:outline-none"
-                />
-
-                <select
-                  onchange="uiState.teamFilterGroup=this.value; renderApp();"
-                  class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800"
-                >
-                  <option value="ALL" ${uiState.teamFilterGroup === 'ALL' ? 'selected' : ''}>Todas las Zonas</option>
-                  <option value="UNASSIGNED" ${uiState.teamFilterGroup === 'UNASSIGNED' ? 'selected' : ''}>Sin zona (Bolillero)</option>
-                  <option value="ASSIGNED" ${uiState.teamFilterGroup === 'ASSIGNED' ? 'selected' : ''}>Con zona asignada</option>
-                  ${TOURNAMENT_GROUPS.map(g => `
-                    <option value="${g}" ${uiState.teamFilterGroup === g ? 'selected' : ''}>Grupo ${g}</option>
-                  `).join('')}
-                </select>
-
-                <select
-                  onchange="uiState.teamFilterPayment=this.value; renderApp();"
-                  class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800"
-                >
-                  <option value="ALL" ${uiState.teamFilterPayment === 'ALL' ? 'selected' : ''}>Todos los Pagos</option>
-                  <option value="PENDING_AMOUNT" ${uiState.teamFilterPayment === 'PENDING_AMOUNT' ? 'selected' : ''}>💰 Con monto pendiente</option>
-                  <option value="PARTIAL" ${uiState.teamFilterPayment === 'PARTIAL' ? 'selected' : ''}>💳 Solo pago parcial</option>
-                  <option value="PAID_FULL" ${uiState.teamFilterPayment === 'PAID_FULL' ? 'selected' : ''}>✅ Pago completo</option>
-                </select>
-
-                <select
-                  onchange="uiState.teamFilterStatus=this.value; renderApp();"
-                  class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800"
-                >
-                  <option value="ALL" ${uiState.teamFilterStatus === 'ALL' ? 'selected' : ''}>Todos los Estados</option>
-                  <option value="APPROVED" ${uiState.teamFilterStatus === 'APPROVED' ? 'selected' : ''}>✅ Confirmados</option>
-                  <option value="PENDING" ${uiState.teamFilterStatus === 'PENDING' ? 'selected' : ''}>⏳ Pendientes</option>
-                </select>
-
-                <select
-                  onchange="uiState.teamSortBy=this.value; renderApp();"
-                  class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800"
-                >
-                  <option value="ORDER" ${uiState.teamSortBy === 'ORDER' ? 'selected' : ''}>Orden: Carga</option>
-                  <option value="PENDING_DESC" ${uiState.teamSortBy === 'PENDING_DESC' ? 'selected' : ''}>Mayor deuda primero</option>
-                  <option value="NAME_ASC" ${uiState.teamSortBy === 'NAME_ASC' ? 'selected' : ''}>Nombre (A–Z)</option>
-                  <option value="GROUP_ASC" ${uiState.teamSortBy === 'GROUP_ASC' ? 'selected' : ''}>Por Zona (A1–E3)</option>
-                </select>
-              </div>
-
-              <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                <span class="font-bold text-slate-500">Filtro de plantel:</span>
-                ${[
-                  { id: 'ALL', label: 'Todos' },
-                  { id: 'COMPLETE_ROSTER', label: '✔️ Plantel completo (11–18)' },
-                  { id: 'INCOMPLETE_ROSTER', label: '⚠️ Plantel incompleto (<11)' }
-                ].map(rf => `
-                  <button
-                    type="button"
-                    onclick="uiState.teamFilterRoster='${rf.id}'; renderApp();"
-                    class="px-2.5 py-1 rounded-lg font-bold transition-colors ${
-                      uiState.teamFilterRoster === rf.id ? 'bg-[#009EE3] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }"
-                  >
-                    ${rf.label}
-                  </button>
-                `).join('')}
-              </div>
-
-              ${filteredTeams.length === 0
-                ? `<div class="p-6 rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-500">
-                    No se encontraron equipos con los filtros seleccionados.
-                  </div>`
-                : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                    ${filteredTeams.map(ft => {
-                      const isSel = selectedTeam && ft.id === selectedTeam.id;
-                      const isJustApproved = uiState.recentlyApprovedTeamId === ft.id;
-                      const pendingBal = getTeamPendingBalance(ft);
-                      const paidAmt = getTeamPaidAmount(ft);
-                      return `
-                        <div
-                          onclick="uiState.adminSelectedTeamId='${ft.id}'; renderApp();"
-                          class="p-3 rounded-xl border-2 cursor-pointer transition-all flex items-center justify-between gap-2.5 ${
-                            isSel
-                              ? 'border-[#009EE3] bg-[#E0F5FE]/45 shadow-2xs'
-                              : 'border-slate-200 bg-slate-50/70 hover:bg-white'
-                          }"
-                        >
-                          <div class="flex items-center gap-2.5 min-w-0">
-                            ${renderTeamCrest(ft, 36)}
-                            <div class="min-w-0 text-xs">
-                              <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="font-bold text-slate-900 truncate">${escapeHtml(ft.name)}</span>
-                                <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-sport text-[10px] font-bold">
-                                  ${ft.groupSlot || 'Sin zona'}
-                                </span>
-                                ${isJustApproved ? `
-                                  <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-extrabold">
-                                    ✨ Recién aprobado
-                                  </span>
-                                ` : ''}
-                              </div>
-                              <p class="text-[11px] text-slate-500 truncate">
-                                ${isTeamApproved(ft) ? '✅ Confirmado' : '⏳ Pendiente'} • ${ft.players.length} jug.
-                              </p>
-                              <p class="text-[11px] font-bold ${pendingBal > 0 ? 'text-amber-700' : 'text-emerald-700'}">
-                                ${pendingBal > 0
-                                  ? `Resta: ${formatCurrencyARS(pendingBal)} (Pagó ${formatCurrencyARS(paidAmt)})`
-                                  : `Pago completo (${formatCurrencyARS(paidAmt)})`}
-                              </p>
-                            </div>
-                          </div>
-
-                          <button
-                            type="button"
-                            onclick="event.stopPropagation(); downloadTeamRosterTxt('${ft.id}');"
-                            title="Descargar nómina en .txt"
-                            class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-[#E0F5FE] text-slate-700 font-bold text-[11px] shrink-0"
-                          >
-                            📄 .txt
-                          </button>
-                        </div>
-                      `;
-                    }).join('')}
-                  </div>`
-              }
-            </div>
-
-            <!-- Tarjeta: Escudo Principal del Header -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div class="flex items-center gap-3.5">
                 <div class="w-14 h-14 rounded-2xl bg-[#0F172A] p-1.5 flex items-center justify-center shrink-0">
@@ -6940,11 +6841,133 @@
               </div>
             </div>
 
-            <!-- Barra Superior: Crear Equipo o Seleccionar Existente -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-5">
-              <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 pb-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-[#0077B6]">Buscador y Control Administrativo</span>
+                  <h3 class="font-sport text-xl font-bold uppercase text-slate-900">
+                    Listado y Filtros de Equipos (${filteredTeams.length} de ${tournamentData.teams.length})
+                  </h3>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                  ${totalPendingDebt > 0 ? `
+                    <span class="px-3 py-1.5 rounded-xl bg-red-100 text-red-800 font-extrabold border border-red-200">
+                      💰 Saldo pendiente total: ${formatCurrencyARS(totalPendingDebt)}
+                    </span>
+                  ` : `
+                    <span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 font-bold">
+                      ✅ Sin saldos pendientes
+                    </span>
+                  `}
+                  <button type="button" onclick="resetAdminTeamFilters()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">
+                    Limpiar filtros
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                <div class="lg:col-span-2">
+                  <label class="block font-bold text-slate-600 mb-1">Buscar equipo / delegado / socio</label>
+                  <input
+                    type="text"
+                    value="${escapeHtml(uiState.adminTeamSearch)}"
+                    oninput="uiState.adminTeamSearch=this.value; renderApp();"
+                    placeholder="Nombre, sigla, responsable o N° socio..."
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-600 mb-1">Zona / Grupo</label>
+                  <select onchange="uiState.adminTeamFilterZone=this.value; renderApp();" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800">
+                    <option value="ALL" ${uiState.adminTeamFilterZone === 'ALL' ? 'selected' : ''}>Todas las zonas</option>
+                    <option value="WITH_ZONE" ${uiState.adminTeamFilterZone === 'WITH_ZONE' ? 'selected' : ''}>Con zona asignada</option>
+                    <option value="NO_ZONE" ${uiState.adminTeamFilterZone === 'NO_ZONE' ? 'selected' : ''}>Sin zona (Bolillero)</option>
+                    ${TOURNAMENT_GROUPS.map(g => `<option value="${g}" ${uiState.adminTeamFilterZone === g ? 'selected' : ''}>Grupo ${g}</option>`).join('')}
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-600 mb-1">Estado de Pago</label>
+                  <select onchange="uiState.adminTeamFilterPayment=this.value; renderApp();" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800">
+                    <option value="ALL" ${uiState.adminTeamFilterPayment === 'ALL' ? 'selected' : ''}>Todos los pagos</option>
+                    <option value="PENDING_BALANCE" ${uiState.adminTeamFilterPayment === 'PENDING_BALANCE' ? 'selected' : ''}>⚠️ Con monto pendiente</option>
+                    <option value="PARTIAL" ${uiState.adminTeamFilterPayment === 'PARTIAL' ? 'selected' : ''}>💳 Pago parcial</option>
+                    <option value="PAID_FULL" ${uiState.adminTeamFilterPayment === 'PAID_FULL' ? 'selected' : ''}>✅ Pago completo</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-600 mb-1">Admisión / Plantel</label>
+                  <select onchange="uiState.adminTeamFilterStatus=this.value; renderApp();" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800">
+                    <option value="ALL" ${uiState.adminTeamFilterStatus === 'ALL' ? 'selected' : ''}>Todos los estados</option>
+                    <option value="APPROVED" ${uiState.adminTeamFilterStatus === 'APPROVED' ? 'selected' : ''}>Confirmados</option>
+                    <option value="PENDING" ${uiState.adminTeamFilterStatus === 'PENDING' ? 'selected' : ''}>Pendientes</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-600 mb-1">Plantel / Orden</label>
+                  <div class="flex gap-1.5">
+                    <select onchange="uiState.adminTeamFilterSquad=this.value; renderApp();" class="w-1/2 px-2 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800">
+                      <option value="ALL" ${uiState.adminTeamFilterSquad === 'ALL' ? 'selected' : ''}>Lista: Todas</option>
+                      <option value="COMPLETE" ${uiState.adminTeamFilterSquad === 'COMPLETE' ? 'selected' : ''}>Regla OK</option>
+                      <option value="INCOMPLETE" ${uiState.adminTeamFilterSquad === 'INCOMPLETE' ? 'selected' : ''}>Incompleta</option>
+                    </select>
+                    <select onchange="uiState.adminTeamSort=this.value; renderApp();" class="w-1/2 px-2 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800">
+                      <option value="NAME" ${uiState.adminTeamSort === 'NAME' ? 'selected' : ''}>A–Z</option>
+                      <option value="BALANCE_DESC" ${uiState.adminTeamSort === 'BALANCE_DESC' ? 'selected' : ''}>Mayor deuda</option>
+                      <option value="ZONE" ${uiState.adminTeamSort === 'ZONE' ? 'selected' : ''}>Zona</option>
+                      <option value="RECENT" ${uiState.adminTeamSort === 'RECENT' ? 'selected' : ''}>Recientes</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              ${filteredTeams.length > 0 ? `
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  ${filteredTeams.map(ft => {
+                    const isSel = selectedTeam && ft.id === selectedTeam.id;
+                    const bal = getTeamPendingBalance(ft);
+                    const membersCnt = ft.players.filter(p => p.isMember).length;
+                    return `
+                      <div
+                        onclick="uiState.adminSelectedTeamId='${ft.id}'; renderApp();"
+                        class="p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-2 ${
+                          isSel ? 'border-2 border-[#009EE3] bg-[#E0F5FE]/40 shadow-2xs' : 'border-slate-200 bg-white hover:bg-slate-50'
+                        }"
+                      >
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          ${renderTeamCrest(ft, 34)}
+                          <div class="min-w-0 text-xs">
+                            <p class="font-bold text-slate-900 truncate">${escapeHtml(ft.name)}</p>
+                            <p class="text-[11px] text-slate-500 truncate">
+                              ${ft.groupSlot ? `Zona ${ft.groupSlot}` : 'Sin zona'} • ${ft.players.length} jug. (${membersCnt} soc.)
+                            </p>
+                          </div>
+                        </div>
+                        <div class="flex flex-col items-end gap-1 shrink-0 text-[10px] font-extrabold">
+                          <span class="px-2 py-0.5 rounded-full ${isTeamApproved(ft) ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+                            ${isTeamApproved(ft) ? 'Confirmado' : 'Pendiente'}
+                          </span>
+                          ${bal > 0
+                            ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700">Debe ${formatCurrencyARS(bal)}</span>`
+                            : `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Al día</span>`
+                          }
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : `
+                <div class="p-6 rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-500">
+                  No se encontraron equipos con los filtros aplicados.
+                </div>
+              `}
+
+              <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-t border-slate-200 pt-4">
                 <div class="flex-1">
-                  <label class="block text-xs font-bold text-slate-500 mb-1">Equipo Seleccionado para Editar (${approvedTeams.length}/15 confirmados):</label>
+                  <label class="block text-xs font-bold text-slate-500 mb-1">Editar ficha de equipo (${approvedTeams.length}/15 confirmados):</label>
                   ${tournamentData.teams.length > 0 ? `
                     <select
                       onchange="uiState.adminSelectedTeamId=this.value; renderApp();"
@@ -6952,20 +6975,30 @@
                     >
                       ${(filteredTeams.length > 0 ? filteredTeams : tournamentData.teams).map(t => `
                         <option value="${t.id}" ${t.id === selectedTeam?.id ? 'selected' : ''}>
-                          ${!isTeamApproved(t) ? '[PENDIENTE]' : (t.groupSlot ? `[${t.groupSlot}]` : '[Sin zona]')} ${escapeHtml(t.name)} (${escapeHtml(t.code || '')})
+                          ${!isTeamApproved(t) ? '[PENDIENTE]' : (t.groupSlot ? `[${t.groupSlot}]` : '[Sin zona]')} ${escapeHtml(t.name)} (${escapeHtml(t.code || '')})${getTeamPendingBalance(t) > 0 ? ` • Debe ${formatCurrencyARS(getTeamPendingBalance(t))}` : ''}
                         </option>
                       `).join('')}
                     </select>
                   ` : `<p class="text-sm font-bold text-slate-500">No hay equipos cargados todavía.</p>`}
                 </div>
 
-                <button
-                  type="button"
-                  onclick="openCreateTeamModal()"
-                  class="self-start sm:self-end px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-2xs"
-                >
-                  + Crear Nuevo Equipo
-                </button>
+                <div class="flex flex-wrap gap-2 self-start sm:self-end">
+                  <button
+                    type="button"
+                    onclick="openPurgeTeamNameModal()"
+                    title="Liberar un nombre borrado de prueba"
+                    class="px-3.5 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 font-bold text-xs"
+                  >
+                    🧹 Liberar Nombre
+                  </button>
+                  <button
+                    type="button"
+                    onclick="openCreateTeamModal()"
+                    class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-2xs"
+                  >
+                    + Crear Nuevo Equipo
+                  </button>
+                </div>
               </div>
 
               ${selectedTeam ? `
@@ -6983,7 +7016,6 @@
                   </div>
                 ` : ''}
 
-                <!-- Datos de Inscripción, Pago Parcial y Comprobante del Equipo Seleccionado -->
                 <div class="p-4 rounded-2xl bg-[#E0F5FE]/40 border border-[#009EE3]/30 space-y-3 text-xs">
                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="space-y-1">
@@ -6995,13 +7027,14 @@
                       </p>
                       <p class="text-slate-700">
                         <strong>Arancel total:</strong> ${formatCurrencyARS(getTeamTotalFee(selectedTeam))} •
-                        <strong>Abonado:</strong> <span class="font-extrabold text-emerald-700">${formatCurrencyARS(getTeamPaidAmount(selectedTeam))}</span> •
-                        <strong>Saldo pendiente:</strong> <span class="font-extrabold ${getTeamPendingBalance(selectedTeam) > 0 ? 'text-amber-700' : 'text-slate-600'}">${formatCurrencyARS(getTeamPendingBalance(selectedTeam))}</span>
+                        <strong>Abonado:</strong> <span class="font-extrabold text-emerald-700">${formatCurrencyARS(getTeamPaidAmount(selectedTeam))}</span>
+                        ${getTeamPendingBalance(selectedTeam) > 0 ? ` • <strong>Resta:</strong> <span class="font-extrabold text-red-600">${formatCurrencyARS(getTeamPendingBalance(selectedTeam))}</span>` : ''} •
+                        <strong>Socios en lista:</strong> ${selectedTeam.players.filter(p => p.isMember).length} / ${selectedTeam.players.length}
                       </p>
                     </div>
                     <div class="flex flex-wrap gap-2 shrink-0">
-                      <button type="button" onclick="downloadTeamRosterTxt('${selectedTeam.id}')" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-900 font-bold">
-                        📄 Descargar Nómina (.txt)
+                      <button type="button" onclick="downloadTeamRosterTxt('${selectedTeam.id}')" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-bold">
+                        📄 Nómina (.txt)
                       </button>
                       ${selectedTeam.delegatePhone ? `
                         <button type="button" onclick="sendWhatsAppApproval('${selectedTeam.id}')" class="px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-slate-950 font-extrabold">
@@ -7027,12 +7060,12 @@
                         onchange="toggleTeamPartialPayment('${selectedTeam.id}', this.checked)"
                         class="w-4 h-4 accent-[#009EE3] rounded"
                       />
-                      <span>💳 Marcar como pago parcial (saldo pendiente)</span>
+                      <span>💳 Pago parcial (registrar cuánto abonó)</span>
                     </label>
 
                     ${selectedTeam.partialPayment ? `
                       <div class="flex flex-wrap items-center gap-2">
-                        <label class="font-bold text-slate-700">Monto pagado ($):</label>
+                        <label class="font-bold text-slate-700">Monto abonado ($):</label>
                         <input
                           type="number"
                           min="0"
@@ -7042,15 +7075,14 @@
                           onchange="updateTeamPartialAmount('${selectedTeam.id}', this.value)"
                           class="w-36 px-3 py-1.5 rounded-xl border-2 border-[#009EE3] bg-white font-extrabold text-slate-900"
                         />
-                        <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold">
-                          Resta: ${formatCurrencyARS(getTeamPendingBalance(selectedTeam))}
+                        <span class="px-2.5 py-1 rounded-lg ${getTeamPendingBalance(selectedTeam) > 0 ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'} font-bold">
+                          ${getTeamPendingBalance(selectedTeam) > 0 ? `Saldo pendiente: ${formatCurrencyARS(getTeamPendingBalance(selectedTeam))}` : '✅ Saldo saldado'}
                         </span>
                       </div>
                     ` : ''}
                   </div>
                 </div>
 
-                <!-- Escudo, Nombre y Espacio de Zona -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
                   <div class="lg:col-span-5">
                     <label class="block text-xs font-bold text-slate-600 mb-1">Nombre del Equipo:</label>
@@ -7099,7 +7131,6 @@
                   </div>
                 </div>
 
-                <!-- Creador de Escudo Genérico -->
                 <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
                     <div class="flex items-center gap-3">
@@ -7209,9 +7240,13 @@
                   </div>
                 </div>
 
-                <!-- Lista de Buena Fe -->
                 <div class="space-y-3">
-                  <h4 class="font-sport text-lg font-bold uppercase text-slate-800">Lista de Buena Fe (${selectedTeam.players.length} Jugadores)</h4>
+                  <div class="flex items-center justify-between gap-2">
+                    <h4 class="font-sport text-lg font-bold uppercase text-slate-800">Lista de Buena Fe (${selectedTeam.players.length} Jugadores)</h4>
+                    <button type="button" onclick="downloadTeamRosterTxt('${selectedTeam.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs">
+                      📄 Descargar Nómina (.txt)
+                    </button>
+                  </div>
 
                   <form onsubmit="addPlayerToTeam(event, '${selectedTeam.id}')" class="flex flex-col sm:flex-row gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
                     <input
@@ -7233,9 +7268,6 @@
                     <input
                       id="new-player-memberid-input"
                       type="text"
-                      inputmode="numeric"
-                      pattern="[0-9]*"
-                      oninput="this.value=this.value.replace(/\\D/g,'')"
                       placeholder="N° Socio *"
                       class="hidden w-28 px-3 py-2 rounded-xl border-2 border-[#009EE3] bg-white font-bold"
                     />
@@ -7469,16 +7501,11 @@
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h3 class="font-sport text-xl font-bold uppercase text-slate-900">📊 Conexión Automática con Google Sheets</h3>
-                  <p class="text-xs text-slate-500">Pegá la URL de tu Google Apps Script para actualizar los datos de los representantes, pagos parciales y saldos en tiempo real.</p>
+                  <p class="text-xs text-slate-500">Pegá la URL de tu Google Apps Script para actualizar los datos de los representantes, montos abonados y saldos pendientes en tiempo real.</p>
                 </div>
-                <div class="flex items-center gap-2 self-start">
-                  <button type="button" onclick="copyGoogleAppsScriptCode()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs">
-                    📋 Copiar código Apps Script
-                  </button>
-                  <span class="px-3 py-1 rounded-full text-xs font-bold ${tournamentData.googleSheetWebhookUrl ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
-                    ${tournamentData.googleSheetWebhookUrl ? '🟢 Conectado' : '⚪ Sin configurar'}
-                  </span>
-                </div>
+                <span class="self-start px-3 py-1 rounded-full text-xs font-bold ${tournamentData.googleSheetWebhookUrl ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
+                  ${tournamentData.googleSheetWebhookUrl ? '🟢 Conectado' : '⚪ Sin configurar'}
+                </span>
               </div>
 
               <div class="flex flex-col sm:flex-row gap-2 text-xs">
@@ -7494,6 +7521,9 @@
                 </button>
                 <button type="button" onclick="syncAllTeamsToGoogleSheet(true)" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
                   📤 Sincronizar equipos actuales
+                </button>
+                <button type="button" onclick="copyGoogleAppsScriptCode()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold">
+                  📋 Copiar código Apps Script
                 </button>
               </div>
             </div>
@@ -7681,10 +7711,12 @@
       approveTeamRegistration,
       sendWhatsAppApproval,
       rejectTeamRegistration,
+      openPurgeTeamNameModal,
+      submitPurgeTeamName,
       toggleTeamPartialPayment,
       updateTeamPartialAmount,
       downloadTeamRosterTxt,
-      resetTeamFilters,
+      resetAdminTeamFilters,
       openTeamRosterPreviewModal,
       viewTeamReceiptModal,
       openCreateTeamModal,
