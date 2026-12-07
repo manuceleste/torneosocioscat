@@ -3379,7 +3379,8 @@
       ctx.textAlign = 'center';
       ctx.fillStyle = '#94A3B8';
       ctx.font = '600 22px Inter, sans-serif';
-      ctx.fillText('Partidos de 30 minutos • Club Atlético Temperley', 540, totalHeight - 30);
+      const textoDuracion = dayName === 'Domingo' ? 'Partidos de 2 tiempos de 20 minutos' : 'Partidos de 30 minutos';
+      ctx.fillText(`${textoDuracion} • Club Atlético Temperley`, 540, totalHeight - 30);
 
       const link = document.createElement('a');
       link.download = `fixture-${dayName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')}-copa-centenario.png`;
