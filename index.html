@@ -1142,6 +1142,7 @@
 
     function buildGoogleSheetTeamPayload(team, action = 'UPSERT') {
       if (!team) return null;
+      recalculateTeamFee(team);
       const players = Array.isArray(team.players) ? team.players : [];
       const membersCount = players.filter(p => p.isMember).length;
       const totalFee = getTeamTotalFee(team);
@@ -1195,6 +1196,7 @@
         return;
       }
 
+      tournamentData.teams.forEach(t => recalculateTeamFee(t));
       const items = tournamentData.teams
         .map(t => buildGoogleSheetTeamPayload(t, 'UPSERT'))
         .filter(Boolean);
@@ -1212,7 +1214,7 @@
           body: JSON.stringify({ teams: items })
         });
         if (manualClick) {
-          showToast(`Se enviaron ${items.length} equipo(s) a tu Google Sheet`, 'success');
+          showToast(`Se enviaron ${items.length} equipo(s) con montos abonados y saldos a Google Sheets`, 'success');
         }
       } catch (err) {
         console.warn('Error sincronizando equipos con Google Sheets:', err);
@@ -1232,7 +1234,7 @@
       renderApp();
     }
 
-    function copyGoogleAppsScriptCode() {
+    function getGoogleAppsScriptCodeText() {
       const scriptLines = [
         'function doPost(e) {',
         '  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();',
@@ -1247,7 +1249,7 @@
         "    'N° Socio Responsable',",
         "    'Cant. Jugadores',",
         "    'Cant. Socios',",
-        "    'Arancel Declarado',",
+        "    'Arancel Total',",
         "    'Estado de Pago',",
         "    'Monto Abonado',",
         "    'Saldo Pendiente',",
@@ -1256,11 +1258,11 @@
         '',
         '  if (sheet.getLastRow() === 0) {',
         '    sheet.appendRow(headers);',
-        "    sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#0F172A').setFontColor('#FFFFFF');",
         '    sheet.setFrozenRows(1);',
-        '  } else if (sheet.getLastColumn() < headers.length) {',
+        '  } else {',
         '    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);',
         '  }',
+        "  sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#0F172A').setFontColor('#FFFFFF');",
         '',
         '  var payload = JSON.parse(e.postData.contents);',
         '  var items = Array.isArray(payload.teams) ? payload.teams : [payload];',
@@ -1282,6 +1284,10 @@
         '      return;',
         '    }',
         '',
+        '    var totalFee = Number(item.totalFee) || 0;',
+        '    var paidAmount = item.paidAmount !== undefined ? Number(item.paidAmount) : totalFee;',
+        '    var pendingBalance = item.pendingBalance !== undefined ? Number(item.pendingBalance) : Math.max(0, totalFee - paidAmount);',
+        '',
         '    var rowValues = [',
         "      item.teamId || '',",
         "      item.teamName || '',",
@@ -1291,26 +1297,84 @@
         "      item.delegateName || '',",
         "      item.delegatePhone || '',",
         "      item.delegateMemberId || '',",
-        '      item.playersCount || 0,',
-        '      item.membersCount || 0,',
-        '      item.totalFee || 0,',
-        "      item.paymentStatusLabel || 'Pago completo',",
-        '      item.paidAmount !== undefined ? item.paidAmount : (item.totalFee || 0),',
-        '      item.pendingBalance || 0,',
+        '      Number(item.playersCount) || 0,',
+        '      Number(item.membersCount) || 0,',
+        '      totalFee,',
+        "      item.paymentStatusLabel || (pendingBalance > 0 ? 'Pago parcial' : 'Pago completo'),",
+        '      paidAmount,',
+        '      pendingBalance,',
         "      new Date().toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })",
         '    ];',
         '',
-        '    if (rowIndex !== -1) {',
-        '      sheet.getRange(rowIndex, 1, 1, rowValues.length).setValues([rowValues]);',
+        '    var targetRow = rowIndex;',
+        '    if (targetRow !== -1) {',
+        '      sheet.getRange(targetRow, 1, 1, rowValues.length).setValues([rowValues]);',
         '    } else {',
         '      sheet.appendRow(rowValues);',
+        '      targetRow = sheet.getLastRow();',
+        '    }',
+        '',
+        "    sheet.getRange(targetRow, 11).setNumberFormat('$ #,##0');",
+        "    sheet.getRange(targetRow, 13, 1, 2).setNumberFormat('$ #,##0');",
+        '    var debtCell = sheet.getRange(targetRow, 14);',
+        '    if (pendingBalance > 0) {',
+        "      debtCell.setBackground('#FEE2E2').setFontColor('#991B1B').setFontWeight('bold');",
+        '    } else {',
+        "      debtCell.setBackground('#DCFCE7').setFontColor('#166534').setFontWeight('normal');",
         '    }',
         '  });',
         '',
         "  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);",
         '}'
       ];
-      copyTextToClipboard(scriptLines.join('\n'), 'Código de Google Apps Script copiado');
+      return scriptLines.join('\n');
+    }
+
+    function copyGoogleAppsScriptCode() {
+      copyTextToClipboard(getGoogleAppsScriptCodeText(), 'Código actualizado de Google Apps Script copiado');
+    }
+
+    function openGoogleAppsScriptModal() {
+      const code = getGoogleAppsScriptCodeText();
+      const modalRoot = document.getElementById('modal-root');
+      modalRoot.classList.remove('hidden');
+      modalRoot.classList.add('flex');
+      modalRoot.innerHTML = `
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase text-[#0077B6]">Actualización de Columnas en Google Sheets</span>
+              <h3 class="font-sport text-xl font-bold uppercase text-slate-900">Script con Monto Abonado y Saldo Pendiente</h3>
+            </div>
+            <button type="button" onclick="closeModal()" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-slate-700 space-y-1.5">
+            <p class="font-extrabold text-amber-900">Para que tu planilla actual muestre cuánto pagaron y cuánto deben:</p>
+            <ol class="list-decimal list-inside space-y-1">
+              <li>Abrí tu Google Sheet → <strong>Extensiones → Apps Script</strong>, borrá el código anterior y pegá este nuevo.</li>
+              <li>Guardá con <strong>Ctrl + S</strong> y tocá arriba a la derecha <strong>Implementar → Gestionar implementaciones</strong>.</li>
+              <li>Tocá el ícono del <strong>lápiz (Editar)</strong> → en <em>Versión</em> elegí <strong>Nueva versión</strong> → <strong>Implementar</strong> (así mantenés la misma URL).</li>
+              <li>Volvé acá y tocá <strong>📤 Sincronizar equipos actuales</strong>.</li>
+            </ol>
+          </div>
+
+          <textarea
+            readonly
+            rows="12"
+            class="w-full p-3 rounded-xl bg-slate-900 text-sky-200 font-mono text-[11px] border border-slate-700 focus:outline-none"
+          >${escapeHtml(code)}</textarea>
+
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+              Cerrar
+            </button>
+            <button type="button" onclick="copyGoogleAppsScriptCode()" class="px-4 py-2 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold text-xs">
+              📋 Copiar Código
+            </button>
+          </div>
+        </div>
+      `;
     }
 
     function formatPhoneForWhatsApp(rawPhone) {
@@ -3155,7 +3219,6 @@
         console.warn('Grabación no soportada en este navegador:', e);
       }
 
-      // Ajuste dinámico de tiempos para asegurar duración <= 58 segundos
       const count = Math.max(1, queue.length);
       const MAX_VIDEO_DURATION_MS = 54000;
       const baseSpin = 1650;
@@ -8265,7 +8328,7 @@
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h3 class="font-sport text-xl font-bold uppercase text-slate-900">📊 Conexión Automática con Google Sheets</h3>
-                  <p class="text-xs text-slate-500">Pegá la URL de tu Google Apps Script para actualizar los datos de los representantes, montos abonados y saldos pendientes en tiempo real.</p>
+                  <p class="text-xs text-slate-500">Exporta automáticamente: Equipo, Responsable, Jugadores, <strong>Arancel Total</strong>, <strong>Estado de Pago</strong>, <strong>Monto Abonado</strong> y <strong>Saldo Pendiente</strong>.</p>
                 </div>
                 <span class="self-start px-3 py-1 rounded-full text-xs font-bold ${tournamentData.googleSheetWebhookUrl ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
                   ${tournamentData.googleSheetWebhookUrl ? '🟢 Conectado' : '⚪ Sin configurar'}
@@ -8286,8 +8349,8 @@
                 <button type="button" onclick="syncAllTeamsToGoogleSheet(true)" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
                   📤 Sincronizar equipos actuales
                 </button>
-                <button type="button" onclick="copyGoogleAppsScriptCode()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold">
-                  📋 Copiar código Apps Script
+                <button type="button" onclick="openGoogleAppsScriptModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold">
+                  📄 Ver / Actualizar Script
                 </button>
               </div>
             </div>
@@ -8472,6 +8535,7 @@
       updateGoogleSheetWebhookUrl,
       syncAllTeamsToGoogleSheet,
       copyGoogleAppsScriptCode,
+      openGoogleAppsScriptModal,
       toggleRegistrationOpen,
       setScheduledRegistrationClose,
       applyQuickClosePreset,
