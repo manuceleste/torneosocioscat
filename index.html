@@ -301,7 +301,7 @@
           ];
 
       const groupMatches = [];
-      let currentMins = 8 * 60; // Inicio Sábado 08:00 (30' partido + 15' descanso = 45')
+      let currentMins = 8 * 60;
 
       roundPairings.forEach((pairsInRound, rIdx) => {
         const roundNum = rIdx + 1;
@@ -646,6 +646,7 @@
           if (!parsed.homeStatsConfig) parsed.homeStatsConfig = getDefaultHomeStatsConfig();
           if (typeof parsed.googleSheetWebhookUrl !== 'string') parsed.googleSheetWebhookUrl = '';
           if (typeof parsed.registrationCloseAt !== 'number') parsed.registrationCloseAt = null;
+          parsed.teams.forEach(t => recalculateTeamFee(t));
           return parsed;
         }
       } catch (e) {
@@ -954,14 +955,21 @@
           getTeamsCollectionRef(),
           (querySnap) => {
             const remoteTeams = [];
+            const teamsWithStaleFee = [];
             querySnap.forEach((d) => {
               const data = d.data();
               if (data && data.name) {
-                remoteTeams.push({
+                const teamObj = {
                   ...data,
                   id: data.id || d.id,
                   docId: d.id
-                });
+                };
+                const previousFee = Number(teamObj.totalFee);
+                const changed = recalculateTeamFee(teamObj);
+                if (changed || isNaN(previousFee)) {
+                  teamsWithStaleFee.push(teamObj);
+                }
+                remoteTeams.push(teamObj);
               }
             });
             remoteTeams.sort((a, b) => (a.orderIndex ?? 99) - (b.orderIndex ?? 99));
@@ -971,6 +979,13 @@
             persistLocalFallbackData();
             renderApp();
             isApplyingRemoteUpdate = false;
+
+            if (teamsWithStaleFee.length > 0) {
+              teamsWithStaleFee.forEach(t => {
+                saveTournamentData({ saveMain: false, teamId: t.id });
+                syncTeamToGoogleSheet(t, 'UPSERT');
+              });
+            }
           },
           (error) => console.error('Error en suscripción de equipos:', error)
         );
@@ -984,12 +999,41 @@
     // -------------------------------------------------------------------
     function getTeamTotalFee(team) {
       if (!team) return BASE_INSCRIPTION_FEE;
-      if (typeof team.totalFee === 'number' && !isNaN(team.totalFee)) {
-        return team.totalFee;
-      }
       const players = Array.isArray(team.players) ? team.players : [];
       const nonMembers = players.filter(p => !p.isMember).length;
       return BASE_INSCRIPTION_FEE + nonMembers * NON_MEMBER_SURCHARGE;
+    }
+
+    function recalculateTeamFee(team) {
+      if (!team) return false;
+      const oldTotal = Number(team.totalFee);
+      const newTotal = getTeamTotalFee(team);
+      const changed = oldTotal !== newTotal;
+      team.totalFee = newTotal;
+      if (!team.partialPayment) {
+        team.paidAmount = newTotal;
+      }
+      return changed;
+    }
+
+    function recalculateAllTeamsFees(manualClick = false) {
+      let updatedCount = 0;
+      tournamentData.teams.forEach(t => {
+        if (recalculateTeamFee(t)) {
+          updatedCount += 1;
+        }
+      });
+      saveTournamentData({ saveMain: false, saveAllTeams: true });
+      syncAllTeamsToGoogleSheet(false);
+      if (manualClick) {
+        showToast(
+          updatedCount > 0
+            ? `Se actualizaron los montos de ${updatedCount} equipo(s) y se sincronizaron`
+            : 'Todos los aranceles ya están al día y sincronizados',
+          'success'
+        );
+      }
+      renderApp();
     }
 
     function getTeamPaidAmount(team) {
@@ -2883,7 +2927,7 @@
     }
 
     // -------------------------------------------------------------------
-    // 11. SORTEO DE ZONAS + ANIMACIÓN VERTICAL 9:16 DESCARGABLE EN VIDEO
+    // 11. SORTEO DE ZONAS + ANIMACIÓN VERTICAL 9:16 DESCARGABLE (MÁX. 1 MIN)
     // -------------------------------------------------------------------
     function assignTeamToGroupSlot(slot, teamId) {
       if (slot) {
@@ -2960,7 +3004,7 @@
 
       openConfirmModal(
         'Sortear Todos los Equipos al Azar',
-        `Se mezclarán aleatoriamente los ${approved.length} equipos confirmados en los bombos (${fmt.name}) y se reproducirá la animación en video. ¿Continuar?`,
+        `Se mezclarán aleatoriamente los ${approved.length} equipos confirmados en los bombos (${fmt.name}) y se reproducirá la animación en video (máx. 1 min). ¿Continuar?`,
         () => {
           tournamentData.teams.forEach(t => {
             t.groupSlot = null;
@@ -3016,7 +3060,7 @@
         <div class="bg-slate-900 rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl border-2 border-[#009EE3] space-y-3 text-white">
           <div class="flex items-center justify-between">
             <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">Sorteo Oficial • Formato Vertical 9:16</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">Sorteo Oficial • Formato Vertical 9:16 (Máx. 1 min)</span>
               <h3 class="font-sport text-xl font-bold uppercase">Copa Centenario • Club Atlético Temperley</h3>
             </div>
             <button type="button" onclick="closeModal()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
@@ -3111,8 +3155,23 @@
         console.warn('Grabación no soportada en este navegador:', e);
       }
 
-      const SPIN_DURATION = 1900;
-      const REVEAL_DURATION = 2800;
+      // Ajuste dinámico de tiempos para asegurar duración <= 58 segundos
+      const count = Math.max(1, queue.length);
+      const MAX_VIDEO_DURATION_MS = 54000;
+      const baseSpin = 1650;
+      const baseReveal = 2250;
+      const rawTotal = count * (baseSpin + baseReveal);
+      const timeScale = rawTotal > MAX_VIDEO_DURATION_MS ? (MAX_VIDEO_DURATION_MS / rawTotal) : 1;
+
+      const SPIN_DURATION = Math.max(600, Math.round(baseSpin * timeScale));
+      const REVEAL_DURATION = Math.max(1000, Math.round(baseReveal * timeScale));
+      const spinSwapInterval = Math.max(55, Math.min(100, Math.floor(SPIN_DURATION / 14)));
+      const estimatedTotalSecs = Math.min(58, Math.max(4, Math.round((count * (SPIN_DURATION + REVEAL_DURATION) + 400) / 1000)));
+      const statusInitEl = document.getElementById('draw-video-status');
+      if (statusInitEl) {
+        statusInitEl.textContent = `🎬 Grabando animación (~${estimatedTotalSecs}s • máx. 1 min)...`;
+      }
+
       const revealedUpTo = new Set();
 
       drawAnimState = {
@@ -3165,7 +3224,7 @@
         const elapsed = now - drawAnimState.phaseStartTime;
 
         if (drawAnimState.phase === 'spinning') {
-          if (now - drawAnimState.lastSpinSwap > 110) {
+          if (now - drawAnimState.lastSpinSwap > spinSwapInterval) {
             drawAnimState.spinTeamIndex = (drawAnimState.spinTeamIndex + 1) % Math.max(1, approvedPool.length);
             drawAnimState.lastSpinSwap = now;
           }
@@ -3203,6 +3262,19 @@
         ctx.fillStyle = '#009EE3';
         ctx.fillRect(0, 0, 540, 14);
         ctx.fillRect(0, 946, 540, 14);
+
+        const totalDurationMs = count * (SPIN_DURATION + REVEAL_DURATION);
+        const currentProgressMs = Math.min(
+          totalDurationMs,
+          drawAnimState.currentIndex * (SPIN_DURATION + REVEAL_DURATION) +
+          (drawAnimState.phase === 'revealed' ? SPIN_DURATION : 0) +
+          elapsed
+        );
+        const progressRatio = totalDurationMs > 0 ? (currentProgressMs / totalDurationMs) : 1;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+        ctx.fillRect(0, 938, 540, 8);
+        ctx.fillStyle = '#38BDF8';
+        ctx.fillRect(0, 938, Math.round(540 * progressRatio), 8);
 
         if (imgCache.header) {
           ctx.drawImage(imgCache.header, 232, 36, 76, 76);
@@ -4103,6 +4175,7 @@
         return;
       }
       team.status = 'APPROVED';
+      recalculateTeamFee(team);
       uiState.adminSelectedTeamId = team.id;
       if (uiState.adminTeamFilterStatus === 'PENDING') {
         uiState.adminTeamFilterStatus = 'ALL';
@@ -4263,7 +4336,7 @@
       modalRoot.classList.remove('hidden');
       modalRoot.classList.add('flex');
       modalRoot.innerHTML = `
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
           <div class="flex items-center justify-between border-b border-slate-200 pb-3">
             <h3 class="font-sport text-xl font-bold uppercase text-slate-900">Crear Nuevo Equipo</h3>
             <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
@@ -4287,6 +4360,25 @@
                 </select>
               </div>
             </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <span class="block font-extrabold uppercase text-[#0077B6]">Datos del Responsable / Delegado</span>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Nombre y Apellido</label>
+                  <input id="create-team-delegate-name" type="text" placeholder="Ej: Juan Pérez" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Teléfono / WhatsApp</label>
+                  <input id="create-team-delegate-phone" type="tel" placeholder="Ej: 11 5555-4444" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">N° de Socio</label>
+                  <input id="create-team-delegate-memberid" type="text" inputmode="numeric" oninput="this.value=this.value.replace(/\D/g,'')" placeholder="Ej: 45890" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold" />
+                </div>
+              </div>
+            </div>
+
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Color Principal</label>
@@ -4312,6 +4404,9 @@
       const name = document.getElementById('create-team-name')?.value.trim();
       const code = document.getElementById('create-team-code')?.value.trim().toUpperCase().slice(0, 4);
       const slot = document.getElementById('create-team-slot')?.value || null;
+      const delegateName = (document.getElementById('create-team-delegate-name')?.value || '').trim();
+      const delegatePhone = (document.getElementById('create-team-delegate-phone')?.value || '').trim();
+      const delegateMemberId = (document.getElementById('create-team-delegate-memberid')?.value || '').trim();
       const primaryColor = document.getElementById('create-team-pcolor')?.value || '#009EE3';
       const secondaryColor = document.getElementById('create-team-scolor')?.value || '#FFFFFF';
 
@@ -4331,6 +4426,9 @@
         crestShape: 'classic',
         crestPattern: 'diagonal',
         customCrestUrl: null,
+        delegateName,
+        delegatePhone,
+        delegateMemberId,
         totalFee: BASE_INSCRIPTION_FEE,
         partialPayment: false,
         paidAmount: BASE_INSCRIPTION_FEE,
@@ -4349,6 +4447,23 @@
       uiState.adminSelectedTeamId = newTeam.id;
       closeModal();
       showToast(`Equipo "${name}" creado`, 'success');
+      renderApp();
+    }
+
+    function updateTeamDelegateInfo(teamId) {
+      const team = getTeamById(teamId);
+      if (!team) return;
+      const dName = (document.getElementById('edit-team-delegate-name')?.value || '').trim();
+      const dPhone = (document.getElementById('edit-team-delegate-phone')?.value || '').trim();
+      const dMemberId = (document.getElementById('edit-team-delegate-memberid')?.value || '').trim();
+
+      team.delegateName = dName;
+      team.delegatePhone = dPhone;
+      team.delegateMemberId = dMemberId;
+
+      saveTournamentData({ saveMain: false, teamId: team.id });
+      syncTeamToGoogleSheet(team, 'UPSERT');
+      showToast('Datos del responsable guardados', 'success');
       renderApp();
     }
 
@@ -4691,9 +4806,10 @@
         photoUrl: uiState.pendingNewPlayerPhoto || null
       });
       uiState.pendingNewPlayerPhoto = null;
+      recalculateTeamFee(team);
       saveTournamentData({ saveMain: false, teamId: team.id });
       syncTeamToGoogleSheet(team, 'UPSERT');
-      showToast(`${name} agregado al plantel`, 'success');
+      showToast(`${name} agregado • Arancel: ${formatCurrencyARS(team.totalFee)}`, 'success');
       renderApp();
     }
 
@@ -4701,9 +4817,62 @@
       const team = getTeamById(teamId);
       if (!team) return;
       team.players = team.players.filter(p => p.id !== playerId);
+      recalculateTeamFee(team);
       saveTournamentData({ saveMain: false, teamId: team.id });
       syncTeamToGoogleSheet(team, 'UPSERT');
-      showToast('Jugador eliminado del plantel', 'info');
+      showToast(`Jugador eliminado • Arancel: ${formatCurrencyARS(team.totalFee)}`, 'info');
+      renderApp();
+    }
+
+    function toggleAdminPlayerMember(teamId, playerId) {
+      const team = getTeamById(teamId);
+      const player = team?.players.find(p => p.id === playerId);
+      if (!team || !player) return;
+
+      if (!player.isMember) {
+        const modalRoot = document.getElementById('modal-root');
+        modalRoot.classList.remove('hidden');
+        modalRoot.classList.add('flex');
+        modalRoot.innerHTML = `
+          <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <h3 class="font-sport text-xl font-bold uppercase text-slate-900">Marcar como Socio</h3>
+            <p class="text-xs text-slate-600">Ingresá el N° de socio de <strong>${escapeHtml(player.name)}</strong>:</p>
+            <form onsubmit="confirmAdminPlayerMember(event, '${team.id}', '${player.id}')" class="space-y-3 text-xs">
+              <input id="admin-edit-player-memberid" type="text" required inputmode="numeric" oninput="this.value=this.value.replace(/\D/g,'')" value="${escapeHtml(player.memberId || '')}" placeholder="N° de socio *" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#009EE3] font-bold text-sm" />
+              <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-slate-600 font-bold hover:bg-slate-100">Cancelar</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-[#009EE3] text-white font-bold">Guardar</button>
+              </div>
+            </form>
+          </div>
+        `;
+        setTimeout(() => document.getElementById('admin-edit-player-memberid')?.focus(), 50);
+        return;
+      }
+
+      player.isMember = false;
+      player.memberId = '';
+      recalculateTeamFee(team);
+      saveTournamentData({ saveMain: false, teamId: team.id });
+      syncTeamToGoogleSheet(team, 'UPSERT');
+      showToast(`Marcado como no socio • Arancel: ${formatCurrencyARS(team.totalFee)}`, 'info');
+      renderApp();
+    }
+
+    function confirmAdminPlayerMember(e, teamId, playerId) {
+      e.preventDefault();
+      const team = getTeamById(teamId);
+      const player = team?.players.find(p => p.id === playerId);
+      const memberId = (document.getElementById('admin-edit-player-memberid')?.value || '').trim();
+      if (!team || !player || !memberId) return;
+
+      player.isMember = true;
+      player.memberId = memberId;
+      recalculateTeamFee(team);
+      saveTournamentData({ saveMain: false, teamId: team.id });
+      syncTeamToGoogleSheet(team, 'UPSERT');
+      closeModal();
+      showToast(`Marcado como socio N° ${memberId} • Arancel: ${formatCurrencyARS(team.totalFee)}`, 'success');
       renderApp();
     }
 
@@ -4845,6 +5014,7 @@
           if (!tournamentData.homeStatsConfig) tournamentData.homeStatsConfig = getDefaultHomeStatsConfig();
           if (typeof tournamentData.googleSheetWebhookUrl !== 'string') tournamentData.googleSheetWebhookUrl = '';
           if (typeof tournamentData.registrationCloseAt !== 'number') tournamentData.registrationCloseAt = null;
+          tournamentData.teams.forEach(t => recalculateTeamFee(t));
           lastKnownRegOpenState = isRegistrationCurrentlyOpen();
           syncKnockoutBracket();
           saveTournamentData({ saveMain: true, saveAllTeams: true });
@@ -7347,15 +7517,17 @@
                   </h3>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 text-xs">
-                  ${totalPendingDebt > 0 ? `
-                    <span class="px-3 py-1.5 rounded-xl bg-red-100 text-red-800 font-extrabold border border-red-200">
-                      💰 Saldo pendiente total: ${formatCurrencyARS(totalPendingDebt)}
-                    </span>
-                  ` : `
-                    <span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 font-bold">
-                      ✅ Sin saldos pendientes
-                    </span>
-                  `}
+                  ${totalPendingDebt > 0
+                    ? `<span class="px-3 py-1.5 rounded-xl bg-red-100 text-red-800 font-extrabold border border-red-200">
+                        💰 Saldo pendiente total: ${formatCurrencyARS(totalPendingDebt)}
+                      </span>`
+                    : `<span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 font-bold">
+                        ✅ Sin saldos pendientes
+                      </span>`
+                  }
+                  <button type="button" onclick="recalculateAllTeamsFees(true)" title="Recalcular aranceles según socios y no socios de cada plantel" class="px-3 py-1.5 rounded-xl bg-[#E0F5FE] hover:bg-[#BAE6FD] text-[#0077B6] font-bold">
+                    🔄 Recalcular Montos
+                  </button>
                   <button type="button" onclick="resetAdminTeamFilters()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">
                     Limpiar filtros
                   </button>
@@ -7517,13 +7689,8 @@
                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="space-y-1">
                       <span class="font-extrabold uppercase text-[#0077B6]">Datos del Responsable / Inscripción</span>
-                      <p class="text-slate-800">
-                        <strong>Responsable:</strong> ${escapeHtml(selectedTeam.delegateName || '-')} •
-                        <strong>Tel:</strong> ${escapeHtml(selectedTeam.delegatePhone || '-')} •
-                        <strong>Socio N°:</strong> ${escapeHtml(selectedTeam.delegateMemberId || '-')}
-                      </p>
                       <p class="text-slate-700">
-                        <strong>Arancel total:</strong> ${formatCurrencyARS(getTeamTotalFee(selectedTeam))} •
+                        <strong>Arancel total:</strong> <span class="font-extrabold text-[#0F172A]">${formatCurrencyARS(getTeamTotalFee(selectedTeam))}</span> •
                         <strong>Abonado:</strong> <span class="font-extrabold text-emerald-700">${formatCurrencyARS(getTeamPaidAmount(selectedTeam))}</span>
                         ${getTeamPendingBalance(selectedTeam) > 0 ? ` • <strong>Resta:</strong> <span class="font-extrabold text-red-600">${formatCurrencyARS(getTeamPendingBalance(selectedTeam))}</span>` : ''} •
                         <strong>Socios en lista:</strong> ${selectedTeam.players.filter(p => p.isMember).length} / ${selectedTeam.players.length}
@@ -7545,6 +7712,50 @@
                       ` : `<span class="px-3 py-2 rounded-xl bg-slate-200 text-slate-600 font-semibold">Sin comprobante</span>`}
                       <button type="button" onclick="deleteTeamById('${selectedTeam.id}')" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 font-bold">
                         🗑️ Eliminar Equipo
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end pt-1">
+                    <div class="sm:col-span-4">
+                      <label class="block font-bold text-slate-700 mb-1">Nombre del Responsable</label>
+                      <input
+                        id="edit-team-delegate-name"
+                        type="text"
+                        value="${escapeHtml(selectedTeam.delegateName || '')}"
+                        placeholder="Nombre y apellido"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900"
+                      />
+                    </div>
+                    <div class="sm:col-span-3">
+                      <label class="block font-bold text-slate-700 mb-1">Teléfono / WhatsApp</label>
+                      <input
+                        id="edit-team-delegate-phone"
+                        type="tel"
+                        value="${escapeHtml(selectedTeam.delegatePhone || '')}"
+                        placeholder="Ej: 11 5555-4444"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900"
+                      />
+                    </div>
+                    <div class="sm:col-span-3">
+                      <label class="block font-bold text-slate-700 mb-1">N° de Socio</label>
+                      <input
+                        id="edit-team-delegate-memberid"
+                        type="text"
+                        inputmode="numeric"
+                        oninput="this.value=this.value.replace(/\D/g,'')"
+                        value="${escapeHtml(selectedTeam.delegateMemberId || '')}"
+                        placeholder="N° de socio"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900"
+                      />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <button
+                        type="button"
+                        onclick="updateTeamDelegateInfo('${selectedTeam.id}')"
+                        class="w-full px-3 py-2 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold"
+                      >
+                        Guardar Resp.
                       </button>
                     </div>
                   </div>
@@ -7738,8 +7949,11 @@
                 </div>
 
                 <div class="space-y-3">
-                  <div class="flex items-center justify-between gap-2">
-                    <h4 class="font-sport text-lg font-bold uppercase text-slate-800">Lista de Buena Fe (${selectedTeam.players.length} Jugadores)</h4>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 class="font-sport text-lg font-bold uppercase text-slate-800">Lista de Buena Fe (${selectedTeam.players.length} Jugadores)</h4>
+                      <p class="text-[11px] text-slate-500">Arancel actual: <strong class="text-slate-900">${formatCurrencyARS(getTeamTotalFee(selectedTeam))}</strong> (${selectedTeam.players.filter(p => p.isMember).length} socios + ${selectedTeam.players.filter(p => !p.isMember).length} no socios × $ 10.000)</p>
+                    </div>
                     <button type="button" onclick="downloadTeamRosterTxt('${selectedTeam.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs">
                       📄 Descargar Nómina (.txt)
                     </button>
@@ -7765,6 +7979,8 @@
                     <input
                       id="new-player-memberid-input"
                       type="text"
+                      inputmode="numeric"
+                      oninput="this.value=this.value.replace(/\D/g,'')"
                       placeholder="N° Socio *"
                       class="hidden w-28 px-3 py-2 rounded-xl border-2 border-[#009EE3] bg-white font-bold"
                     />
@@ -7784,9 +8000,14 @@
                           ${renderPlayerAvatar(p, 38)}
                           <div class="min-w-0">
                             <p class="font-bold text-xs sm:text-sm text-slate-900 truncate">${escapeHtml(p.name)}</p>
-                            <p class="text-[11px] font-semibold ${p.isMember ? 'text-[#0077B6]' : 'text-slate-400'}">
-                              ${p.isMember ? `Socio N° ${escapeHtml(p.memberId || '-')}` : 'Invitado / No socio'}
-                            </p>
+                            <button
+                              type="button"
+                              onclick="toggleAdminPlayerMember('${selectedTeam.id}', '${p.id}')"
+                              title="Clic para cambiar condición de socio / no socio"
+                              class="text-[11px] font-semibold hover:underline text-left ${p.isMember ? 'text-[#0077B6]' : 'text-amber-700'}"
+                            >
+                              ${p.isMember ? `Socio N° ${escapeHtml(p.memberId || '-')}` : 'No socio (+ $10.000) ✎'}
+                            </button>
                           </div>
                         </div>
 
@@ -7951,125 +8172,125 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
               <h3 class="font-sport text-xl font-bold uppercase text-slate-900">Configuración de Inscripciones y Alias</h3>
-                <p class="text-xs text-slate-500">Definí el alias bancario, abrí/cerrá manualmente o programá el cierre automático a una fecha y hora exacta.</p>
+              <p class="text-xs text-slate-500">Definí el alias bancario, abrí/cerrá manualmente o programá el cierre automático a una fecha y hora exacta.</p>
 
-                <div class="space-y-2 text-xs">
-                  <label class="block font-bold text-slate-700">Alias para Transferencia:</label>
-                  <div class="flex gap-2">
-                    <input
-                      id="admin-payment-alias-input"
-                      type="text"
-                      value="${escapeHtml(tournamentData.paymentAlias || 'COPA.CENTENARIO.CAT')}"
-                      class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 font-bold text-slate-900"
-                    />
-                    <button type="button" onclick="updatePaymentAlias(document.getElementById('admin-payment-alias-input').value)" class="px-4 py-2 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold">
-                      Guardar Alias
-                    </button>
-                  </div>
-                </div>
-
-                <div class="pt-3 border-t border-slate-100 space-y-2 text-xs">
-                  <label class="block font-bold text-slate-700">⏰ Programar Cierre Automático (Hora Argentina):</label>
-                  <div class="flex flex-wrap gap-1.5">
-                    <button type="button" onclick="applyQuickClosePreset(0, '20:00')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#E0F5FE] text-slate-700 font-bold text-[11px]">
-                      Hoy 20:00
-                    </button>
-                    <button type="button" onclick="applyQuickClosePreset(0, '23:59')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#E0F5FE] text-slate-700 font-bold text-[11px]">
-                      Hoy 23:59
-                    </button>
-                    <button type="button" onclick="applyQuickClosePreset(1, '12:00')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#E0F5FE] text-slate-700 font-bold text-[11px]">
-                      Mañana 12:00
-                    </button>
-                    <button type="button" onclick="applyQuickClosePreset(1, '20:00')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#E0F5FE] text-slate-700 font-bold text-[11px]">
-                      Mañana 20:00
-                    </button>
-                  </div>
-
-                  <div class="flex flex-col sm:flex-row gap-2">
-                    <input
-                      id="admin-reg-close-input"
-                      type="datetime-local"
-                      value="${escapeHtml(closeAtInputVal)}"
-                      class="flex-1 px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-900 bg-white"
-                    />
-                    <button type="button" onclick="setScheduledRegistrationClose(document.getElementById('admin-reg-close-input').value)" class="px-3.5 py-2 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold">
-                      Programar Cierre
-                    </button>
-                    ${closeAt ? `
-                      <button type="button" onclick="clearScheduledRegistrationClose()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">
-                        Quitar
-                      </button>
-                    ` : ''}
-                  </div>
-
-                  ${closeAt ? `
-                    <p class="text-[11px] font-bold ${Date.now() >= closeAt ? 'text-red-600' : 'text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-lg'}">
-                      ${Date.now() >= closeAt
-                        ? `🔴 Cierre cumplido el ${escapeHtml(formatRegistrationDeadline(closeAt))}.`
-                        : `⏳ Cierre programado: ${escapeHtml(formatRegistrationDeadline(closeAt))} (${escapeHtml(getRegistrationRemainingText(closeAt))}).`}
-                    </p>
-                  ` : `<p class="text-[11px] text-slate-400">Sin cierre automático programado.</p>`}
-                </div>
-
-                <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
-                  <span class="text-xs font-bold ${regOpen ? 'text-emerald-700' : 'text-red-600'}">
-                    Estado actual: ${regOpen ? '🟢 Inscripciones Abiertas' : '🔴 Inscripciones Cerradas'}
-                  </span>
-                  <button type="button" onclick="toggleRegistrationOpen()" class="px-3.5 py-2 rounded-xl bg-[#0F172A] text-white font-bold text-xs">
-                    ${regOpen ? 'Cerrar Ahora' : 'Abrir Inscripciones'}
-                  </button>
-                </div>
-              </div>
-
-              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
-                <h3 class="font-sport text-xl font-bold uppercase text-slate-900">Simulación, Respaldo y Reinicio</h3>
-                <p class="text-xs text-slate-500">Exportá una copia completa del torneo, simulá resultados de prueba o reiniciá todo a blanco.</p>
-                <div class="flex flex-wrap gap-2">
-                  <button type="button" onclick="simulateGroupStage()" class="px-3.5 py-2 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold text-xs">
-                    ⚡ Simular Grupos
-                  </button>
-                  <button type="button" onclick="exportTournamentJson()" class="px-3.5 py-2 rounded-xl bg-[#0F172A] text-white font-bold text-xs">
-                    ⬇️ Exportar JSON
-                  </button>
-                  <button type="button" onclick="document.getElementById('import-json-input').click()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs">
-                    ⬆️ Importar JSON
-                  </button>
-                  <button type="button" onclick="resetTournamentData()" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs">
-                    🗑️ Reiniciar Torneo
-                  </button>
-                </div>
-              </div>
-
-              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3 md:col-span-2">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <h3 class="font-sport text-xl font-bold uppercase text-slate-900">📊 Conexión Automática con Google Sheets</h3>
-                    <p class="text-xs text-slate-500">Pegá la URL de tu Google Apps Script para actualizar los datos de los representantes, montos abonados y saldos pendientes en tiempo real.</p>
-                  </div>
-                  <span class="self-start px-3 py-1 rounded-full text-xs font-bold ${tournamentData.googleSheetWebhookUrl ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
-                    ${tournamentData.googleSheetWebhookUrl ? '🟢 Conectado' : '⚪ Sin configurar'}
-                  </span>
-                </div>
-
-                <div class="flex flex-col sm:flex-row gap-2 text-xs">
+              <div class="space-y-2 text-xs">
+                <label class="block font-bold text-slate-700">Alias para Transferencia:</label>
+                <div class="flex gap-2">
                   <input
-                    id="admin-gsheet-url-input"
-                    type="url"
-                    value="${escapeHtml(tournamentData.googleSheetWebhookUrl || '')}"
-                    placeholder="https://script.google.com/macros/s/.../exec"
-                    class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 font-medium text-slate-900"
+                    id="admin-payment-alias-input"
+                    type="text"
+                    value="${escapeHtml(tournamentData.paymentAlias || 'COPA.CENTENARIO.CAT')}"
+                    class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 font-bold text-slate-900"
                   />
-                  <button type="button" onclick="updateGoogleSheetWebhookUrl(document.getElementById('admin-gsheet-url-input').value)" class="px-4 py-2.5 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold">
-                    Guardar URL
-                  </button>
-                  <button type="button" onclick="syncAllTeamsToGoogleSheet(true)" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
-                    📤 Sincronizar equipos actuales
-                  </button>
-                  <button type="button" onclick="copyGoogleAppsScriptCode()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold">
-                    📋 Copiar código Apps Script
+                  <button type="button" onclick="updatePaymentAlias(document.getElementById('admin-payment-alias-input').value)" class="px-4 py-2 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold">
+                    Guardar Alias
                   </button>
                 </div>
               </div>
+
+              <div class="pt-3 border-t border-slate-100 space-y-2 text-xs">
+                <label class="block font-bold text-slate-700">⏰ Programar Cierre Automático (Hora Argentina):</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="applyQuickClosePreset(0, '20:00')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#E0F5FE] text-slate-700 font-bold text-[11px]">
+                    Hoy 20:00
+                  </button>
+                  <button type="button" onclick="applyQuickClosePreset(0, '23:59')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#E0F5FE] text-slate-700 font-bold text-[11px]">
+                    Hoy 23:59
+                  </button>
+                  <button type="button" onclick="applyQuickClosePreset(1, '12:00')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#E0F5FE] text-slate-700 font-bold text-[11px]">
+                    Mañana 12:00
+                  </button>
+                  <button type="button" onclick="applyQuickClosePreset(1, '20:00')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#E0F5FE] text-slate-700 font-bold text-[11px]">
+                    Mañana 20:00
+                  </button>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input
+                    id="admin-reg-close-input"
+                    type="datetime-local"
+                    value="${escapeHtml(closeAtInputVal)}"
+                    class="flex-1 px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-900 bg-white"
+                  />
+                  <button type="button" onclick="setScheduledRegistrationClose(document.getElementById('admin-reg-close-input').value)" class="px-3.5 py-2 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold">
+                    Programar Cierre
+                  </button>
+                  ${closeAt ? `
+                    <button type="button" onclick="clearScheduledRegistrationClose()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">
+                      Quitar
+                    </button>
+                  ` : ''}
+                </div>
+
+                ${closeAt ? `
+                  <p class="text-[11px] font-bold ${Date.now() >= closeAt ? 'text-red-600' : 'text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-lg'}">
+                    ${Date.now() >= closeAt
+                      ? `🔴 Cierre cumplido el ${escapeHtml(formatRegistrationDeadline(closeAt))}.`
+                      : `⏳ Cierre programado: ${escapeHtml(formatRegistrationDeadline(closeAt))} (${escapeHtml(getRegistrationRemainingText(closeAt))}).`}
+                  </p>
+                ` : `<p class="text-[11px] text-slate-400">Sin cierre automático programado.</p>`}
+              </div>
+
+              <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                <span class="text-xs font-bold ${regOpen ? 'text-emerald-700' : 'text-red-600'}">
+                  Estado actual: ${regOpen ? '🟢 Inscripciones Abiertas' : '🔴 Inscripciones Cerradas'}
+                </span>
+                <button type="button" onclick="toggleRegistrationOpen()" class="px-3.5 py-2 rounded-xl bg-[#0F172A] text-white font-bold text-xs">
+                  ${regOpen ? 'Cerrar Ahora' : 'Abrir Inscripciones'}
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
+              <h3 class="font-sport text-xl font-bold uppercase text-slate-900">Simulación, Respaldo y Reinicio</h3>
+              <p class="text-xs text-slate-500">Exportá una copia completa del torneo, simulá resultados de prueba o reiniciá todo a blanco.</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="simulateGroupStage()" class="px-3.5 py-2 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold text-xs">
+                  ⚡ Simular Grupos
+                </button>
+                <button type="button" onclick="exportTournamentJson()" class="px-3.5 py-2 rounded-xl bg-[#0F172A] text-white font-bold text-xs">
+                  ⬇️ Exportar JSON
+                </button>
+                <button type="button" onclick="document.getElementById('import-json-input').click()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs">
+                  ⬆️ Importar JSON
+                </button>
+                <button type="button" onclick="resetTournamentData()" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs">
+                  🗑️ Reiniciar Torneo
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3 md:col-span-2">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-sport text-xl font-bold uppercase text-slate-900">📊 Conexión Automática con Google Sheets</h3>
+                  <p class="text-xs text-slate-500">Pegá la URL de tu Google Apps Script para actualizar los datos de los representantes, montos abonados y saldos pendientes en tiempo real.</p>
+                </div>
+                <span class="self-start px-3 py-1 rounded-full text-xs font-bold ${tournamentData.googleSheetWebhookUrl ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
+                  ${tournamentData.googleSheetWebhookUrl ? '🟢 Conectado' : '⚪ Sin configurar'}
+                </span>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-2 text-xs">
+                <input
+                  id="admin-gsheet-url-input"
+                  type="url"
+                  value="${escapeHtml(tournamentData.googleSheetWebhookUrl || '')}"
+                  placeholder="https://script.google.com/macros/s/.../exec"
+                  class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 font-medium text-slate-900"
+                />
+                <button type="button" onclick="updateGoogleSheetWebhookUrl(document.getElementById('admin-gsheet-url-input').value)" class="px-4 py-2.5 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold">
+                  Guardar URL
+                </button>
+                <button type="button" onclick="syncAllTeamsToGoogleSheet(true)" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+                  📤 Sincronizar equipos actuales
+                </button>
+                <button type="button" onclick="copyGoogleAppsScriptCode()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold">
+                  📋 Copiar código Apps Script
+                </button>
+              </div>
+            </div>
           </div>
         `;
       }
@@ -8260,6 +8481,7 @@
       rejectTeamRegistration,
       openPurgeTeamNameModal,
       submitPurgeTeamName,
+      recalculateAllTeamsFees,
       toggleTeamPartialPayment,
       updateTeamPartialAmount,
       downloadTeamRosterTxt,
@@ -8268,6 +8490,7 @@
       viewTeamReceiptModal,
       openCreateTeamModal,
       submitCreateNewTeam,
+      updateTeamDelegateInfo,
       deleteTeamById,
       setMatchStatus,
       openGoalModal,
@@ -8280,6 +8503,8 @@
       updateTeamName,
       addPlayerToTeam,
       removePlayerFromTeam,
+      toggleAdminPlayerMember,
+      confirmAdminPlayerMember,
       simulateGroupStage,
       updateMatchScheduleField,
       swapFixtureMatchSides,
