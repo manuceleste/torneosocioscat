@@ -370,8 +370,8 @@
 
       if (fmt.hasQuarterFinals) {
         knockoutMatches.push(
-          { id: 'sf1', stage: 'SF', label: 'Semifinal 1', seedHome: 'Ganador Cuartos 1', seedAway: 'Ganador Cuartos 3', day: 'Domingo', time: '15:00', pitch: 'Estadio Beranger', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [], cardEvents: [] },
-          { id: 'sf2', stage: 'SF', label: 'Semifinal 2', seedHome: 'Ganador Cuartos 2', seedAway: 'Ganador Cuartos 4', day: 'Domingo', time: '15:45', pitch: 'Estadio Beranger', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [], cardEvents: [] }
+          { id: 'sf1', stage: 'SF', label: 'Semifinal 1', seedHome: 'Ganador Cuartos 1', seedAway: 'Ganador Cuartos 2', day: 'Domingo', time: '15:00', pitch: 'Estadio Beranger', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [], cardEvents: [] },
+          { id: 'sf2', stage: 'SF', label: 'Semifinal 2', seedHome: 'Ganador Cuartos 3', seedAway: 'Ganador Cuartos 4', day: 'Domingo', time: '15:45', pitch: 'Estadio Beranger', homeId: null, awayId: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, status: 'SCHEDULED', goalEvents: [], cardEvents: [] }
         );
       } else {
         knockoutMatches.push(
@@ -1841,11 +1841,15 @@
 
       if (fmt.hasQuarterFinals) {
         if (sf1) {
+          sf1.seedHome = 'Ganador Cuartos 1';
+          sf1.seedAway = 'Ganador Cuartos 2';
           sf1.homeId = getMatchWinnerId(qf1);
-          sf1.awayId = getMatchWinnerId(qf3);
+          sf1.awayId = getMatchWinnerId(qf2);
         }
         if (sf2) {
-          sf2.homeId = getMatchWinnerId(qf2);
+          sf2.seedHome = 'Ganador Cuartos 3';
+          sf2.seedAway = 'Ganador Cuartos 4';
+          sf2.homeId = getMatchWinnerId(qf3);
           sf2.awayId = getMatchWinnerId(qf4);
         }
       } else {
