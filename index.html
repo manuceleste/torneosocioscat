@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Copa Centenario • Club Atlético Temperley</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
@@ -995,7 +996,7 @@
     }
 
     // -------------------------------------------------------------------
-    // 4. UTILIDADES, PAGOS PARCIALES, NÓMINA TXT Y GOOGLE SHEETS
+    // 4. UTILIDADES, PAGOS PARCIALES, NÓMINA TXT, EXCEL MULTI-HOJA Y SHEETS
     // -------------------------------------------------------------------
     function getTeamTotalFee(team) {
       if (!team) return BASE_INSCRIPTION_FEE;
@@ -1167,8 +1168,216 @@
         totalFee,
         paymentStatusLabel,
         paidAmount,
-        pendingBalance
+        pendingBalance,
+        players: players.map((p, idx) => ({
+          order: idx + 1,
+          name: p.name || '',
+          isMember: Boolean(p.isMember),
+          memberId: p.isMember ? (p.memberId || '') : ''
+        }))
       };
+    }
+
+    function buildSafeSheetTabName(rawName, usedNamesSet) {
+      let clean = String(rawName || 'Equipo')
+        .replace(/[\\\/\?\*\[\]\:]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!clean) clean = 'Equipo';
+
+      let candidate = clean.slice(0, 31).trim();
+      let counter = 2;
+      while (usedNamesSet.has(candidate.toLowerCase())) {
+        const suffix = ` (${counter})`;
+        candidate = clean.slice(0, Math.max(1, 31 - suffix.length)).trim() + suffix;
+        counter += 1;
+      }
+      usedNamesSet.add(candidate.toLowerCase());
+      return candidate;
+    }
+
+    function escapeXmlCell(val) {
+      return String(val === null || val === undefined ? '' : val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function downloadSpreadsheetMlFallback(sheetsData, fileNameBase) {
+      const worksheetsXml = sheetsData.map(({ name, rows }) => {
+        const rowsXml = rows.map(row => {
+          const cellsXml = row.map(cell => {
+            const isNum = typeof cell === 'number' && !isNaN(cell);
+            const type = isNum ? 'Number' : 'String';
+            return `<Cell><Data ss:Type="${type}">${escapeXmlCell(cell)}</Data></Cell>`;
+          }).join('');
+          return `<Row>${cellsXml}</Row>`;
+        }).join('');
+        return `<Worksheet ss:Name="${escapeXmlCell(name)}"><Table>${rowsXml}</Table></Worksheet>`;
+      }).join('');
+
+      const xmlContent = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<?mso-application progid="Excel.Sheet"?>',
+        '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"',
+        ' xmlns:o="urn:schemas-microsoft-com:office:office"',
+        ' xmlns:x="urn:schemas-microsoft-com:office:excel"',
+        ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">',
+        worksheetsXml,
+        '</Workbook>'
+      ].join('');
+
+      const blob = new Blob([xmlContent], { type: 'application/vnd.ms-excel;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${fileNameBase}.xls`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportAllRostersWorkbook() {
+      const teams = [...tournamentData.teams].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      if (teams.length === 0) {
+        showToast('No hay equipos cargados para exportar', 'info');
+        return;
+      }
+
+      const usedTabNames = new Set();
+      const summaryTabName = buildSafeSheetTabName('Resumen Equipos', usedTabNames);
+      const summaryAoA = [
+        ['COPA CENTENARIO 2026 - CLUB ATLÉTICO TEMPERLEY'],
+        ['RESUMEN GENERAL DE EQUIPOS, PAGOS Y NÓMINAS'],
+        [],
+        [
+          'Equipo',
+          'Sigla',
+          'Estado',
+          'Zona / Posición',
+          'Responsable',
+          'Teléfono / WhatsApp',
+          'N° Socio Resp.',
+          'Cant. Jugadores',
+          'Cant. Socios',
+          'Cant. No Socios',
+          'Arancel Total',
+          'Estado de Pago',
+          'Monto Abonado',
+          'Saldo Pendiente'
+        ]
+      ];
+
+      let totalPlayersExported = 0;
+      const allSheets = [];
+
+      teams.forEach(team => {
+        recalculateTeamFee(team);
+        const players = Array.isArray(team.players) ? team.players : [];
+        const membersCount = players.filter(p => p.isMember).length;
+        const nonMembersCount = players.length - membersCount;
+        const totalFee = getTeamTotalFee(team);
+        const paidAmount = getTeamPaidAmount(team);
+        const pendingBalance = getTeamPendingBalance(team);
+        const statusLabel = team.status === 'PENDING' ? 'Pendiente de aprobación' : 'Confirmado';
+        const zoneLabel = team.groupSlot ? `Grupo ${team.groupSlot.charAt(0)} (${team.groupSlot})` : 'Sin asignar';
+        const paymentStatusLabel = team.partialPayment
+          ? (pendingBalance > 0 ? 'Pago parcial' : 'Pago completo')
+          : 'Pago completo';
+
+        summaryAoA.push([
+          team.name || '',
+          team.code || '',
+          statusLabel,
+          zoneLabel,
+          team.delegateName || '',
+          team.delegatePhone || '',
+          team.delegateMemberId || '',
+          players.length,
+          membersCount,
+          nonMembersCount,
+          totalFee,
+          paymentStatusLabel,
+          paidAmount,
+          pendingBalance
+        ]);
+      });
+
+      allSheets.push({ name: summaryTabName, rows: summaryAoA });
+
+      teams.forEach(team => {
+        const players = Array.isArray(team.players) ? team.players : [];
+        const membersCount = players.filter(p => p.isMember).length;
+        const nonMembersCount = players.length - membersCount;
+        const totalFee = getTeamTotalFee(team);
+        const paidAmount = getTeamPaidAmount(team);
+        const pendingBalance = getTeamPendingBalance(team);
+        const statusLabel = team.status === 'PENDING' ? 'Pendiente de aprobación' : 'Confirmado';
+        const zoneLabel = team.groupSlot ? `Grupo ${team.groupSlot.charAt(0)} (${team.groupSlot})` : 'Sin asignar';
+
+        const tabName = buildSafeSheetTabName(team.name || team.code || 'Equipo', usedTabNames);
+        const teamAoA = [
+          ['COPA CENTENARIO 2026 • CLUB ATLÉTICO TEMPERLEY'],
+          [`NÓMINA OFICIAL DE JUGADORES — ${team.name || ''} (${team.code || '-'})`],
+          ['Estado:', statusLabel, 'Zona:', zoneLabel],
+          ['Responsable:', team.delegateName || '-', 'Teléfono:', team.delegatePhone || '-', 'N° Socio Resp.:', team.delegateMemberId || '-'],
+          ['Total Jugadores:', players.length, 'Socios:', membersCount, 'No Socios:', nonMembersCount],
+          ['Arancel Total:', totalFee, 'Abonado:', paidAmount, 'Saldo Pendiente:', pendingBalance],
+          [],
+          ['N°', 'Nombre y Apellido', 'Condición', 'N° de Socio']
+        ];
+
+        if (players.length === 0) {
+          teamAoA.push(['-', '(Sin jugadores cargados)', '-', '-']);
+        } else {
+          players.forEach((p, idx) => {
+            totalPlayersExported += 1;
+            teamAoA.push([
+              idx + 1,
+              p.name || '',
+              p.isMember ? 'Socio' : 'No socio',
+              p.isMember ? (p.memberId || 'Sin número') : '-'
+            ]);
+          });
+        }
+
+        allSheets.push({ name: tabName, rows: teamAoA });
+      });
+
+      const fileNameBase = `nominas-por-equipo-copa-centenario-${new Date().toISOString().slice(0, 10)}`;
+
+      try {
+        if (typeof window.XLSX !== 'undefined') {
+          const wb = window.XLSX.utils.book_new();
+          allSheets.forEach((sh, idx) => {
+            const ws = window.XLSX.utils.aoa_to_sheet(sh.rows);
+            ws['!cols'] = idx === 0
+              ? [
+                  { wch: 26 }, { wch: 8 }, { wch: 22 }, { wch: 18 },
+                  { wch: 24 }, { wch: 18 }, { wch: 15 }, { wch: 15 },
+                  { wch: 13 }, { wch: 15 }, { wch: 15 }, { wch: 16 },
+                  { wch: 15 }, { wch: 16 }
+                ]
+              : [
+                  { wch: 16 }, { wch: 34 }, { wch: 16 },
+                  { wch: 18 }, { wch: 18 }, { wch: 16 }
+                ];
+            window.XLSX.utils.book_append_sheet(wb, ws, sh.name);
+          });
+          window.XLSX.writeFile(wb, `${fileNameBase}.xlsx`);
+        } else {
+          downloadSpreadsheetMlFallback(allSheets, fileNameBase);
+        }
+        showToast(`Planilla generada: ${teams.length} hojas de equipo (${totalPlayersExported} jugadores)`, 'success');
+      } catch (err) {
+        console.warn('Usando exportación alternativa multi-hoja:', err);
+        downloadSpreadsheetMlFallback(allSheets, fileNameBase);
+        showToast(`Planilla generada: ${teams.length} hojas de equipo (${totalPlayersExported} jugadores)`, 'success');
+      }
+    }
+
+    function exportAllRostersCsv() {
+      exportAllRostersWorkbook();
     }
 
     async function syncTeamToGoogleSheet(team, action = 'UPSERT') {
@@ -1196,7 +1405,6 @@
         return;
       }
 
-      tournamentData.teams.forEach(t => recalculateTeamFee(t));
       const items = tournamentData.teams
         .map(t => buildGoogleSheetTeamPayload(t, 'UPSERT'))
         .filter(Boolean);
@@ -1214,7 +1422,7 @@
           body: JSON.stringify({ teams: items })
         });
         if (manualClick) {
-          showToast(`Se enviaron ${items.length} equipo(s) con montos abonados y saldos a Google Sheets`, 'success');
+          showToast(`Se enviaron ${items.length} equipo(s) y sus hojas a Google Sheets`, 'success');
         }
       } catch (err) {
         console.warn('Error sincronizando equipos con Google Sheets:', err);
@@ -1236,8 +1444,43 @@
 
     function getGoogleAppsScriptCodeText() {
       const scriptLines = [
+        'function sanitizeTabName(rawName, ss, teamId) {',
+        "  var clean = String(rawName || 'Equipo').replace(/[\\\\\\/\\?\\*\\[\\]\\:]/g, ' ').replace(/\\s+/g, ' ').trim();",
+        "  if (!clean) clean = 'Equipo';",
+        '  var base = clean.slice(0, 31).trim();',
+        '  var candidate = base;',
+        '  var counter = 2;',
+        '  while (true) {',
+        '    var existing = ss.getSheetByName(candidate);',
+        '    if (!existing) return candidate;',
+        "    var storedId = String(existing.getRange('H1').getValue() || '');",
+        '    if (storedId === String(teamId)) return candidate;',
+        "    var suffix = ' (' + counter + ')';",
+        "    candidate = base.slice(0, Math.max(1, 31 - suffix.length)).trim() + suffix;",
+        '    counter++;',
+        '  }',
+        '}',
+        '',
+        'function findTeamSheetById(ss, teamId, fallbackName) {',
+        '  var sheets = ss.getSheets();',
+        '  for (var i = 1; i < sheets.length; i++) {',
+        "    var cellId = String(sheets[i].getRange('H1').getValue() || '');",
+        '    if (cellId === String(teamId)) return sheets[i];',
+        '  }',
+        "  var cleanFallback = String(fallbackName || '').replace(/[\\\\\\/\\?\\*\\[\\]\\:]/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 31);",
+        '  if (cleanFallback) {',
+        '    var byName = ss.getSheetByName(cleanFallback);',
+        '    if (byName && byName.getIndex() > 1) return byName;',
+        '  }',
+        '  return null;',
+        '}',
+        '',
         'function doPost(e) {',
-        '  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();',
+        '  var ss = SpreadsheetApp.getActiveSpreadsheet();',
+        '  var sheet = ss.getSheets()[0];',
+        "  if (sheet.getName() === 'Hoja 1' || sheet.getName() === 'Sheet1') {",
+        "    sheet.setName('Resumen Equipos');",
+        '  }',
         '  var headers = [',
         "    'ID Equipo',",
         "    'Equipo',",
@@ -1277,9 +1520,14 @@
         '      }',
         '    }',
         '',
+        '    var existingTeamSheet = findTeamSheetById(ss, item.teamId, item.teamName);',
+        '',
         "    if (item.action === 'DELETE') {",
         '      if (rowIndex !== -1) {',
         '        sheet.deleteRow(rowIndex);',
+        '      }',
+        '      if (existingTeamSheet && ss.getSheets().length > 1) {',
+        '        ss.deleteSheet(existingTeamSheet);',
         '      }',
         '      return;',
         '    }',
@@ -1287,18 +1535,23 @@
         '    var totalFee = Number(item.totalFee) || 0;',
         '    var paidAmount = item.paidAmount !== undefined ? Number(item.paidAmount) : totalFee;',
         '    var pendingBalance = item.pendingBalance !== undefined ? Number(item.pendingBalance) : Math.max(0, totalFee - paidAmount);',
+        '    var statusLabel = item.statusLabel || "";',
+        '    var groupSlot = item.groupSlot || "Sin asignar";',
+        '    var players = Array.isArray(item.players) ? item.players : [];',
+        '    var membersCount = Number(item.membersCount) || 0;',
+        '    var playersCount = Number(item.playersCount) || players.length;',
         '',
         '    var rowValues = [',
         "      item.teamId || '',",
         "      item.teamName || '',",
         "      item.teamCode || '',",
-        "      item.statusLabel || '',",
-        "      item.groupSlot || 'Sin asignar',",
+        '      statusLabel,',
+        '      groupSlot,',
         "      item.delegateName || '',",
         "      item.delegatePhone || '',",
         "      item.delegateMemberId || '',",
-        '      Number(item.playersCount) || 0,',
-        '      Number(item.membersCount) || 0,',
+        '      playersCount,',
+        '      membersCount,',
         '      totalFee,',
         "      item.paymentStatusLabel || (pendingBalance > 0 ? 'Pago parcial' : 'Pago completo'),",
         '      paidAmount,',
@@ -1322,6 +1575,58 @@
         '    } else {',
         "      debtCell.setBackground('#DCFCE7').setFontColor('#166534').setFontWeight('normal');",
         '    }',
+        '',
+        '    var desiredTabName = sanitizeTabName(item.teamName || item.teamCode || "Equipo", ss, item.teamId);',
+        '    var teamSheet = existingTeamSheet;',
+        '    if (!teamSheet) {',
+        '      teamSheet = ss.insertSheet(desiredTabName);',
+        '    } else if (teamSheet.getName() !== desiredTabName) {',
+        '      teamSheet.setName(desiredTabName);',
+        '    }',
+        '',
+        '    teamSheet.clear();',
+        "    teamSheet.getRange('A1:F1').setValues([['COPA CENTENARIO 2026 • CLUB ATLÉTICO TEMPERLEY', '', '', '', '', '']]);",
+        "    teamSheet.getRange('H1').setValue(item.teamId || '').setFontColor('#FFFFFF');",
+        "    teamSheet.getRange('A2:F2').setValues([['NÓMINA DE JUGADORES — ' + (item.teamName || '') + ' (' + (item.teamCode || '-') + ')', '', '', '', '', '']]);",
+        "    teamSheet.getRange('A3:F3').setValues([['Estado:', statusLabel, 'Zona:', groupSlot, 'Jugadores:', playersCount + ' (' + membersCount + ' socios)']]);",
+        "    teamSheet.getRange('A4:F4').setValues([['Responsable:', item.delegateName || '-', 'Teléfono:', item.delegatePhone || '-', 'N° Socio Resp.:', item.delegateMemberId || '-']]);",
+        "    teamSheet.getRange('A5:F5').setValues([['Arancel Total:', totalFee, 'Abonado:', paidAmount, 'Saldo Pendiente:', pendingBalance]]);",
+        '',
+        "    teamSheet.getRange('A1:F1').setFontWeight('bold').setBackground('#0F172A').setFontColor('#38BDF8');",
+        "    teamSheet.getRange('A2:F2').setFontWeight('bold').setFontSize(12).setBackground('#0F172A').setFontColor('#FFFFFF');",
+        "    teamSheet.getRange('A3:F5').setBackground('#F8FAFC');",
+        "    teamSheet.getRange('A3').setFontWeight('bold');",
+        "    teamSheet.getRange('C3').setFontWeight('bold');",
+        "    teamSheet.getRange('E3').setFontWeight('bold');",
+        "    teamSheet.getRange('A4').setFontWeight('bold');",
+        "    teamSheet.getRange('C4').setFontWeight('bold');",
+        "    teamSheet.getRange('E4').setFontWeight('bold');",
+        "    teamSheet.getRange('A5').setFontWeight('bold');",
+        "    teamSheet.getRange('C5').setFontWeight('bold');",
+        "    teamSheet.getRange('E5').setFontWeight('bold');",
+        "    teamSheet.getRange('B5').setNumberFormat('$ #,##0');",
+        "    teamSheet.getRange('D5').setNumberFormat('$ #,##0');",
+        "    teamSheet.getRange('F5').setNumberFormat('$ #,##0');",
+        '',
+        "    var rosterHeaders = ['N°', 'Nombre y Apellido', 'Condición', 'N° de Socio'];",
+        '    teamSheet.getRange(7, 1, 1, rosterHeaders.length).setValues([rosterHeaders]);',
+        "    teamSheet.getRange(7, 1, 1, rosterHeaders.length).setFontWeight('bold').setBackground('#0077B6').setFontColor('#FFFFFF');",
+        '    teamSheet.setFrozenRows(7);',
+        '',
+        '    if (players.length === 0) {',
+        "      teamSheet.getRange(8, 1, 1, 4).setValues([['-', '(Sin jugadores cargados)', '-', '-']]);",
+        '    } else {',
+        '      var rosterRows = players.map(function(p, idx) {',
+        '        return [',
+        '          p.order || (idx + 1),',
+        "          p.name || '',",
+        "          p.isMember ? 'Socio' : 'No socio',",
+        "          p.isMember ? (p.memberId || 'Sin número') : '-'",
+        '        ];',
+        '      });',
+        '      teamSheet.getRange(8, 1, rosterRows.length, 4).setValues(rosterRows);',
+        '    }',
+        '    teamSheet.autoResizeColumns(1, 6);',
         '  });',
         '',
         "  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);",
@@ -1331,7 +1636,7 @@
     }
 
     function copyGoogleAppsScriptCode() {
-      copyTextToClipboard(getGoogleAppsScriptCodeText(), 'Código actualizado de Google Apps Script copiado');
+      copyTextToClipboard(getGoogleAppsScriptCodeText(), 'Código de Google Apps Script copiado');
     }
 
     function openGoogleAppsScriptModal() {
@@ -1343,33 +1648,32 @@
         <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
           <div class="flex items-center justify-between border-b border-slate-200 pb-3">
             <div>
-              <span class="text-[11px] font-bold uppercase text-[#0077B6]">Actualización de Columnas en Google Sheets</span>
-              <h3 class="font-sport text-xl font-bold uppercase text-slate-900">Script con Monto Abonado y Saldo Pendiente</h3>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#0077B6]">Google Sheets • 1 Hoja por Equipo + Resumen</span>
+              <h3 class="font-sport text-xl font-bold uppercase text-slate-900">Código Actualizado de Google Apps Script</h3>
             </div>
             <button type="button" onclick="closeModal()" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 font-bold">✕</button>
           </div>
 
-          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-slate-700 space-y-1.5">
-            <p class="font-extrabold text-amber-900">Para que tu planilla actual muestre cuánto pagaron y cuánto deben:</p>
-            <ol class="list-decimal list-inside space-y-1">
-              <li>Abrí tu Google Sheet → <strong>Extensiones → Apps Script</strong>, borrá el código anterior y pegá este nuevo.</li>
-              <li>Guardá con <strong>Ctrl + S</strong> y tocá arriba a la derecha <strong>Implementar → Gestionar implementaciones</strong>.</li>
-              <li>Tocá el ícono del <strong>lápiz (Editar)</strong> → en <em>Versión</em> elegí <strong>Nueva versión</strong> → <strong>Implementar</strong> (así mantenés la misma URL).</li>
-              <li>Volvé acá y tocá <strong>📤 Sincronizar equipos actuales</strong>.</li>
-            </ol>
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
+            <p class="font-extrabold">Pasos para actualizar tu planilla de Google Sheets:</p>
+            <p>1. Tocá <strong>Copiar Código</strong> abajo.</p>
+            <p>2. En tu Google Sheet, abrí <strong>Extensiones → Apps Script</strong>, reemplazá todo el código y guardá (<strong>Ctrl + S</strong>).</p>
+            <p>3. Tocá <strong>Implementar → Gestionar implementaciones → Editar (lápiz) → Versión: Nueva versión → Implementar</strong>.</p>
+            <p>4. Volvé acá y tocá <strong>📤 Sincronizar equipos y hojas</strong>.</p>
           </div>
 
           <textarea
+            id="apps-script-code-textarea"
             readonly
             rows="12"
-            class="w-full p-3 rounded-xl bg-slate-900 text-sky-200 font-mono text-[11px] border border-slate-700 focus:outline-none"
+            class="w-full p-3 rounded-xl border border-slate-300 bg-slate-950 text-emerald-300 font-mono text-[11px] leading-relaxed"
           >${escapeHtml(code)}</textarea>
 
-          <div class="flex justify-end gap-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+          <div class="flex flex-wrap justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">
               Cerrar
             </button>
-            <button type="button" onclick="copyGoogleAppsScriptCode()" class="px-4 py-2 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-bold text-xs">
+            <button type="button" onclick="copyGoogleAppsScriptCode()" class="px-5 py-2.5 rounded-xl bg-[#009EE3] hover:bg-[#0077B6] text-white font-extrabold text-xs shadow-2xs">
               📋 Copiar Código
             </button>
           </div>
@@ -1854,10 +2158,14 @@
         }
       } else {
         if (sf1) {
+          sf1.seedHome = '1° Grupo A';
+          sf1.seedAway = '2° Grupo B';
           sf1.homeId = isGroupCompleted('A') ? (standingsByGroup['A']?.[0]?.team?.id || null) : null;
           sf1.awayId = isGroupCompleted('B') ? (standingsByGroup['B']?.[1]?.team?.id || null) : null;
         }
         if (sf2) {
+          sf2.seedHome = '1° Grupo B';
+          sf2.seedAway = '2° Grupo A';
           sf2.homeId = isGroupCompleted('B') ? (standingsByGroup['B']?.[0]?.team?.id || null) : null;
           sf2.awayId = isGroupCompleted('A') ? (standingsByGroup['A']?.[1]?.team?.id || null) : null;
         }
@@ -2945,10 +3253,11 @@
       }
 
       const cleanName = draft.teamName.trim();
-      const existing = tournamentData.teams.find(t => t.name.trim().toLowerCase() === cleanName.toLowerCase());
+      const existing = tournamentData.teams.some(t => t.name.trim().toLowerCase() === cleanName.toLowerCase());
       if (existing) {
-        const statusHint = existing.status === 'PENDING' ? ' (tiene una solicitud pendiente de aprobación)' : ' (ya está confirmado en el torneo)';
-        showToast(`Ya existe un equipo registrado con el nombre "${existing.name}"${statusHint}`, 'error');
+        const foundTeam = tournamentData.teams.find(t => t.name.trim().toLowerCase() === cleanName.toLowerCase());
+        const statusHint = foundTeam?.status === 'PENDING' ? ' (tiene una solicitud pendiente de aprobación)' : ' (ya está confirmado en el torneo)';
+        showToast(`Ya existe un equipo registrado con el nombre "${foundTeam?.name || cleanName}"${statusHint}`, 'error');
         return;
       }
 
@@ -7592,6 +7901,9 @@
                         ✅ Sin saldos pendientes
                       </span>`
                   }
+                  <button type="button" onclick="exportAllRostersWorkbook()" title="Descargar planilla con una hoja distinta por cada equipo" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+                    📊 Exportar Nóminas (1 Hoja por Equipo)
+                  </button>
                   <button type="button" onclick="recalculateAllTeamsFees(true)" title="Recalcular aranceles según socios y no socios de cada plantel" class="px-3 py-1.5 rounded-xl bg-[#E0F5FE] hover:bg-[#BAE6FD] text-[#0077B6] font-bold">
                     🔄 Recalcular Montos
                   </button>
@@ -8332,7 +8644,7 @@
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h3 class="font-sport text-xl font-bold uppercase text-slate-900">📊 Conexión Automática con Google Sheets</h3>
-                  <p class="text-xs text-slate-500">Exporta automáticamente: Equipo, Responsable, Jugadores, <strong>Arancel Total</strong>, <strong>Estado de Pago</strong>, <strong>Monto Abonado</strong> y <strong>Saldo Pendiente</strong>.</p>
+                  <p class="text-xs text-slate-500">Exporta automáticamente la hoja <strong>Resumen Equipos</strong> y crea <strong>una hoja distinta por cada equipo</strong> con su nómina de jugadores.</p>
                 </div>
                 <span class="self-start px-3 py-1 rounded-full text-xs font-bold ${tournamentData.googleSheetWebhookUrl ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
                   ${tournamentData.googleSheetWebhookUrl ? '🟢 Conectado' : '⚪ Sin configurar'}
@@ -8351,7 +8663,10 @@
                   Guardar URL
                 </button>
                 <button type="button" onclick="syncAllTeamsToGoogleSheet(true)" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
-                  📤 Sincronizar equipos actuales
+                  📤 Sincronizar equipos y hojas
+                </button>
+                <button type="button" onclick="exportAllRostersWorkbook()" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold">
+                  ⬇️ Descargar Excel (1 hoja/equipo)
                 </button>
                 <button type="button" onclick="openGoogleAppsScriptModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold">
                   📄 Ver / Actualizar Script
@@ -8538,6 +8853,7 @@
       updatePaymentAlias,
       updateGoogleSheetWebhookUrl,
       syncAllTeamsToGoogleSheet,
+      getGoogleAppsScriptCodeText,
       copyGoogleAppsScriptCode,
       openGoogleAppsScriptModal,
       toggleRegistrationOpen,
@@ -8553,6 +8869,8 @@
       toggleTeamPartialPayment,
       updateTeamPartialAmount,
       downloadTeamRosterTxt,
+      exportAllRostersWorkbook,
+      exportAllRostersCsv,
       resetAdminTeamFilters,
       openTeamRosterPreviewModal,
       viewTeamReceiptModal,
