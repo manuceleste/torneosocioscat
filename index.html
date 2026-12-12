@@ -1944,110 +1944,184 @@ ${xmlWorksheets}
       return h2hMap;
     }
 
-    function resolveTiedGroupBucket(bucketRows, finishedGroupMatches, groupLetter) {
+    function partitionByNumericMetric(rows, getValFn, direction = 'desc') {
+      const sorted = [...rows].sort((a, b) => {
+        const va = getValFn(a);
+        const vb = getValFn(b);
+        return direction === 'desc' ? (vb - va) : (va - vb);
+      });
+      const buckets = [];
+      sorted.forEach(r => {
+        const last = buckets[buckets.length - 1];
+        if (!last || getValFn(last[0]) !== getValFn(r)) {
+          buckets.push([r]);
+        } else {
+          last.push(r);
+        }
+      });
+      return buckets;
+    }
+
+    function resolvePointsTieBucket(bucketRows, finishedGroupMatches, groupLetter, step = 1) {
       if (bucketRows.length <= 1) return bucketRows;
 
-      const h2hMap = computeH2HStatsForSubset(bucketRows, finishedGroupMatches);
-
-      const withH2H = [...bucketRows].sort((a, b) => {
-        const ha = h2hMap[a.team.id];
-        const hb = h2hMap[b.team.id];
-        if (hb.pts !== ha.pts) return hb.pts - ha.pts;
-        if (hb.dif !== ha.dif) return hb.dif - ha.dif;
-        if (hb.gf !== ha.gf) return hb.gf - ha.gf;
-        return 0;
-      });
-
-      const h2hSubBuckets = [];
-      withH2H.forEach(row => {
-        const h = h2hMap[row.team.id];
-        const lastBucket = h2hSubBuckets[h2hSubBuckets.length - 1];
-        if (!lastBucket) {
-          h2hSubBuckets.push([row]);
-        } else {
-          const prevH = h2hMap[lastBucket[0].team.id];
-          if (h.pts === prevH.pts && h.dif === prevH.dif && h.gf === prevH.gf) {
-            lastBucket.push(row);
-          } else {
-            h2hSubBuckets.push([row]);
-          }
+      // Paso 1: Mayor diferencia de gol (DIF)
+      if (step === 1) {
+        const difBuckets = partitionByNumericMetric(bucketRows, r => r.dif, 'desc');
+        if (difBuckets.length > 1) {
+          const out = [];
+          difBuckets.forEach(sub => {
+            if (sub.length === 1) {
+              const difTxt = sub[0].dif > 0 ? `+${sub[0].dif}` : `${sub[0].dif}`;
+              sub[0].tiebreakReason = `Diferencia de gol (${difTxt})`;
+              out.push(sub[0]);
+            } else {
+              out.push(...resolvePointsTieBucket(sub, finishedGroupMatches, groupLetter, 2));
+            }
+          });
+          return out;
         }
-      });
+        return resolvePointsTieBucket(bucketRows, finishedGroupMatches, groupLetter, 2);
+      }
 
-      const resolved = [];
-      h2hSubBuckets.forEach(sub => {
-        if (sub.length === 1) {
-          if (bucketRows.length > 1) sub[0].tiebreakReason = 'Enfrentamiento directo';
-          resolved.push(sub[0]);
-          return;
+      // Paso 2: Mayor cantidad de goles a favor (GF)
+      if (step === 2) {
+        const gfBuckets = partitionByNumericMetric(bucketRows, r => r.gf, 'desc');
+        if (gfBuckets.length > 1) {
+          const out = [];
+          gfBuckets.forEach(sub => {
+            if (sub.length === 1) {
+              sub[0].tiebreakReason = `Goles a favor (${sub[0].gf} GF)`;
+              out.push(sub[0]);
+            } else {
+              out.push(...resolvePointsTieBucket(sub, finishedGroupMatches, groupLetter, 3));
+            }
+          });
+          return out;
         }
+        return resolvePointsTieBucket(bucketRows, finishedGroupMatches, groupLetter, 3);
+      }
 
-        let working = sub;
-        if (sub.length === 2 && bucketRows.length > 2) {
-          const direct2 = computeH2HStatsForSubset(sub, finishedGroupMatches);
-          const d0 = direct2[sub[0].team.id];
-          const d1 = direct2[sub[1].team.id];
-          if (d0.pts !== d1.pts || d0.dif !== d1.dif || d0.gf !== d1.gf) {
-            working = [...sub].sort((a, b) => {
-              const da = direct2[a.team.id];
-              const db = direct2[b.team.id];
-              return (db.pts - da.pts) || (db.dif - da.dif) || (db.gf - da.gf);
-            });
-            working.forEach(r => { r.tiebreakReason = 'Enfrentamiento directo'; });
-            resolved.push(...working);
-            return;
-          }
-        }
-
-        const subIds = new Set(working.map(r => r.team.id));
-        working.forEach(r => {
-          r.penScore = getGroupTiebreakPenaltyScore(groupLetter, r.team.id, finishedGroupMatches, subIds);
+      // Paso 3: Resultado del enfrentamiento directo entre los equipos empatados
+      if (step === 3) {
+        const h2hMap = computeH2HStatsForSubset(bucketRows, finishedGroupMatches);
+        const h2hSorted = [...bucketRows].sort((a, b) => {
+          const ha = h2hMap[a.team.id];
+          const hb = h2hMap[b.team.id];
+          if (hb.pts !== ha.pts) return hb.pts - ha.pts;
+          if (hb.dif !== ha.dif) return hb.dif - ha.dif;
+          if (hb.gf !== ha.gf) return hb.gf - ha.gf;
+          return 0;
         });
 
-        working.sort((a, b) => {
-          // 4. Fair Play (menor cantidad de tarjetas recibidas)
-          if (a.totalCards !== b.totalCards) return a.totalCards - b.totalCards;
-          if (a.red !== b.red) return a.red - b.red;
-
-          // 5. Mayor cantidad de socios activos inscriptos en la lista del equipo
-          if (b.activeMembers !== a.activeMembers) return b.activeMembers - a.activeMembers;
-
-          // 6. Penales
-          const penA = a.penScore !== null ? a.penScore : -1;
-          const penB = b.penScore !== null ? b.penScore : -1;
-          if (penB !== penA) return penB - penA;
-
-          return a.slot.localeCompare(b.slot);
-        });
-
-        for (let i = 0; i < working.length; i++) {
-          const cur = working[i];
-          const neighbors = [working[i - 1], working[i + 1]].filter(Boolean);
-          const stillTiedWithNeighbor = neighbors.some(nb =>
-            nb.totalCards === cur.totalCards &&
-            nb.red === cur.red &&
-            nb.activeMembers === cur.activeMembers &&
-            (nb.penScore === null || cur.penScore === null || nb.penScore === cur.penScore)
-          );
-
-          if (stillTiedWithNeighbor) {
-            cur.needsPenalties = true;
+        const h2hBuckets = [];
+        h2hSorted.forEach(row => {
+          const h = h2hMap[row.team.id];
+          const last = h2hBuckets[h2hBuckets.length - 1];
+          if (!last) {
+            h2hBuckets.push([row]);
           } else {
-            const ref = neighbors[0];
-            if (ref && (cur.totalCards !== ref.totalCards || cur.red !== ref.red)) {
-              cur.tiebreakReason = `Fair Play (${cur.totalCards} tarj.)`;
-            } else if (ref && cur.activeMembers !== ref.activeMembers) {
-              cur.tiebreakReason = `Socios activos (${cur.activeMembers})`;
-            } else if (cur.penScore !== null) {
-              cur.tiebreakReason = `Penales (${cur.penScore})`;
+            const prevH = h2hMap[last[0].team.id];
+            if (h.pts === prevH.pts && h.dif === prevH.dif && h.gf === prevH.gf) {
+              last.push(row);
+            } else {
+              h2hBuckets.push([row]);
             }
           }
-        }
+        });
 
-        resolved.push(...working);
+        if (h2hBuckets.length > 1) {
+          const out = [];
+          h2hBuckets.forEach(sub => {
+            if (sub.length === 1) {
+              sub[0].tiebreakReason = 'Enfrentamiento directo';
+              out.push(sub[0]);
+            } else {
+              out.push(...resolvePointsTieBucket(sub, finishedGroupMatches, groupLetter, sub.length < bucketRows.length ? 3 : 4));
+            }
+          });
+          return out;
+        }
+        return resolvePointsTieBucket(bucketRows, finishedGroupMatches, groupLetter, 4);
+      }
+
+      // Paso 4: Fair Play (menor cantidad de tarjetas recibidas)
+      if (step === 4) {
+        const fpSorted = [...bucketRows].sort((a, b) => {
+          if (a.totalCards !== b.totalCards) return a.totalCards - b.totalCards;
+          return a.red - b.red;
+        });
+        const fpBuckets = [];
+        fpSorted.forEach(r => {
+          const last = fpBuckets[fpBuckets.length - 1];
+          if (!last || last[0].totalCards !== r.totalCards || last[0].red !== r.red) {
+            fpBuckets.push([r]);
+          } else {
+            last.push(r);
+          }
+        });
+
+        if (fpBuckets.length > 1) {
+          const out = [];
+          fpBuckets.forEach(sub => {
+            if (sub.length === 1) {
+              sub[0].tiebreakReason = `Fair Play (${sub[0].totalCards} tarj.)`;
+              out.push(sub[0]);
+            } else {
+              out.push(...resolvePointsTieBucket(sub, finishedGroupMatches, groupLetter, 5));
+            }
+          });
+          return out;
+        }
+        return resolvePointsTieBucket(bucketRows, finishedGroupMatches, groupLetter, 5);
+      }
+
+      // Paso 5: Mayor cantidad de socios activos inscriptos en la lista del equipo
+      if (step === 5) {
+        const memBuckets = partitionByNumericMetric(bucketRows, r => r.activeMembers, 'desc');
+        if (memBuckets.length > 1) {
+          const out = [];
+          memBuckets.forEach(sub => {
+            if (sub.length === 1) {
+              sub[0].tiebreakReason = `Socios activos (${sub[0].activeMembers})`;
+              out.push(sub[0]);
+            } else {
+              out.push(...resolvePointsTieBucket(sub, finishedGroupMatches, groupLetter, 6));
+            }
+          });
+          return out;
+        }
+        return resolvePointsTieBucket(bucketRows, finishedGroupMatches, groupLetter, 6);
+      }
+
+      // Paso 6: Penales
+      const subIds = new Set(bucketRows.map(r => r.team.id));
+      bucketRows.forEach(r => {
+        r.penScore = getGroupTiebreakPenaltyScore(groupLetter, r.team.id, finishedGroupMatches, subIds);
       });
 
-      return resolved;
+      const penSorted = [...bucketRows].sort((a, b) => {
+        const penA = a.penScore !== null ? a.penScore : -1;
+        const penB = b.penScore !== null ? b.penScore : -1;
+        if (penB !== penA) return penB - penA;
+        return a.slot.localeCompare(b.slot);
+      });
+
+      for (let i = 0; i < penSorted.length; i++) {
+        const cur = penSorted[i];
+        const neighbors = [penSorted[i - 1], penSorted[i + 1]].filter(Boolean);
+        const stillTiedWithNeighbor = neighbors.some(nb =>
+          nb.penScore === null || cur.penScore === null || nb.penScore === cur.penScore
+        );
+        if (stillTiedWithNeighbor) {
+          cur.needsPenalties = true;
+          cur.tiebreakReason = 'Pendiente de penales';
+        } else {
+          cur.tiebreakReason = `Penales (${cur.penScore})`;
+        }
+      }
+
+      return penSorted;
     }
 
     function computeGroupStandings(groupLetter) {
@@ -2085,7 +2159,8 @@ ${xmlWorksheets}
           activeMembers: getTeamActiveMembersCount(team),
           penScore: null,
           needsPenalties: false,
-          tiebreakReason: null
+          tiebreakReason: null,
+          tiedPointsWithOthers: false
         };
       });
 
@@ -2133,33 +2208,27 @@ ${xmlWorksheets}
       const activeRows = rows.filter(r => Boolean(r.team));
       const emptyRows = rows.filter(r => !r.team).sort((a, b) => a.slot.localeCompare(b.slot));
 
-      // Orden primario: Puntos -> 1. Mayor diferencia de gol -> 2. Mayor cantidad de goles a favor
-      activeRows.sort((a, b) => {
-        if (b.pts !== a.pts) return b.pts - a.pts;
-        if (b.dif !== a.dif) return b.dif - a.dif;
-        if (b.gf !== a.gf) return b.gf - a.gf;
-        return 0;
-      });
+      activeRows.sort((a, b) => b.pts - a.pts);
 
-      // Agrupar equipos empatados en (pts, dif, gf) y resolver por criterios 3, 4, 5 y 6
-      const tiedBuckets = [];
+      const pointsBuckets = [];
       activeRows.forEach(r => {
-        const last = tiedBuckets[tiedBuckets.length - 1];
-        if (!last) {
-          tiedBuckets.push([r]);
+        const last = pointsBuckets[pointsBuckets.length - 1];
+        if (!last || last[0].pts !== r.pts) {
+          pointsBuckets.push([r]);
         } else {
-          const prev = last[0];
-          if (r.pts === prev.pts && r.dif === prev.dif && r.gf === prev.gf) {
-            last.push(r);
-          } else {
-            tiedBuckets.push([r]);
-          }
+          last.push(r);
         }
       });
 
       const sortedActive = [];
-      tiedBuckets.forEach(bucket => {
-        sortedActive.push(...resolveTiedGroupBucket(bucket, finishedGroupMatches, groupLetter));
+      pointsBuckets.forEach(bucket => {
+        if (bucket.length > 1 && bucket.some(r => r.pj > 0)) {
+          bucket.forEach(r => { r.tiedPointsWithOthers = true; });
+          sortedActive.push(...resolvePointsTieBucket(bucket, finishedGroupMatches, groupLetter, 1));
+        } else {
+          bucket.sort((a, b) => a.slot.localeCompare(b.slot));
+          sortedActive.push(...bucket);
+        }
       });
 
       return [...sortedActive, ...emptyRows];
@@ -2177,6 +2246,92 @@ ${xmlWorksheets}
       return fmt.groups.every(g => isGroupCompleted(g));
     }
 
+    function resolveRepechageTieBucket(bucketRows, step = 1) {
+      if (bucketRows.length <= 1) return bucketRows;
+
+      if (step === 1) {
+        const difBuckets = partitionByNumericMetric(bucketRows, r => r.dif, 'desc');
+        if (difBuckets.length > 1) {
+          const out = [];
+          difBuckets.forEach(sub => {
+            if (sub.length === 1) {
+              const difTxt = sub[0].dif > 0 ? `+${sub[0].dif}` : `${sub[0].dif}`;
+              sub[0].repechageTiebreak = `Diferencia de gol (${difTxt})`;
+              out.push(sub[0]);
+            } else {
+              out.push(...resolveRepechageTieBucket(sub, 2));
+            }
+          });
+          return out;
+        }
+        return resolveRepechageTieBucket(bucketRows, 2);
+      }
+
+      if (step === 2) {
+        const gfBuckets = partitionByNumericMetric(bucketRows, r => r.gf, 'desc');
+        if (gfBuckets.length > 1) {
+          const out = [];
+          gfBuckets.forEach(sub => {
+            if (sub.length === 1) {
+              sub[0].repechageTiebreak = `Goles a favor (${sub[0].gf} GF)`;
+              out.push(sub[0]);
+            } else {
+              out.push(...resolveRepechageTieBucket(sub, 3));
+            }
+          });
+          return out;
+        }
+        return resolveRepechageTieBucket(bucketRows, 3);
+      }
+
+      if (step === 3) {
+        const fpSorted = [...bucketRows].sort((a, b) => {
+          if (a.totalCards !== b.totalCards) return a.totalCards - b.totalCards;
+          return a.red - b.red;
+        });
+        const fpBuckets = [];
+        fpSorted.forEach(r => {
+          const last = fpBuckets[fpBuckets.length - 1];
+          if (!last || last[0].totalCards !== r.totalCards || last[0].red !== r.red) {
+            fpBuckets.push([r]);
+          } else {
+            last.push(r);
+          }
+        });
+        if (fpBuckets.length > 1) {
+          const out = [];
+          fpBuckets.forEach(sub => {
+            if (sub.length === 1) {
+              sub[0].repechageTiebreak = `Fair Play (${sub[0].totalCards} tarj.)`;
+              out.push(sub[0]);
+            } else {
+              out.push(...resolveRepechageTieBucket(sub, 4));
+            }
+          });
+          return out;
+        }
+        return resolveRepechageTieBucket(bucketRows, 4);
+      }
+
+      const memBuckets = partitionByNumericMetric(bucketRows, r => r.activeMembers, 'desc');
+      if (memBuckets.length > 1) {
+        const out = [];
+        memBuckets.forEach(sub => {
+          if (sub.length === 1) {
+            sub[0].repechageTiebreak = `Socios activos (${sub[0].activeMembers})`;
+            out.push(sub[0]);
+          } else {
+            sub.forEach(item => { item.repechageTiebreak = 'Igualdad total'; });
+            out.push(...sub.sort((a, b) => b.pg - a.pg || a.team.name.localeCompare(b.team.name)));
+          }
+        });
+        return out;
+      }
+
+      bucketRows.forEach(item => { item.repechageTiebreak = 'Igualdad total'; });
+      return [...bucketRows].sort((a, b) => b.pg - a.pg || a.team.name.localeCompare(b.team.name));
+    }
+
     function computeRepechageStandings() {
       const fmt = getActiveFormat();
       if (!fmt.repechage) return [];
@@ -2189,23 +2344,34 @@ ${xmlWorksheets}
           list.push({
             ...stand[rankIdx],
             group: g,
-            groupCompleted: isGroupCompleted(g)
+            groupCompleted: isGroupCompleted(g),
+            repechageTiebreak: null
           });
         }
       });
 
-      list.sort((a, b) => {
-        if (b.pts !== a.pts) return b.pts - a.pts;
-        if (b.dif !== a.dif) return b.dif - a.dif;
-        if (b.gf !== a.gf) return b.gf - a.gf;
-        if (a.totalCards !== b.totalCards) return a.totalCards - b.totalCards;
-        if (a.red !== b.red) return a.red - b.red;
-        if (b.activeMembers !== a.activeMembers) return b.activeMembers - a.activeMembers;
-        if (b.pg !== a.pg) return b.pg - a.pg;
-        return a.team.name.localeCompare(b.team.name);
+      list.sort((a, b) => b.pts - a.pts);
+
+      const ptsBuckets = [];
+      list.forEach(r => {
+        const last = ptsBuckets[ptsBuckets.length - 1];
+        if (!last || last[0].pts !== r.pts) {
+          ptsBuckets.push([r]);
+        } else {
+          last.push(r);
+        }
       });
 
-      return list;
+      const resolved = [];
+      ptsBuckets.forEach(bucket => {
+        if (bucket.length > 1 && bucket.some(r => r.pj > 0)) {
+          resolved.push(...resolveRepechageTieBucket(bucket, 1));
+        } else {
+          resolved.push(...bucket);
+        }
+      });
+
+      return resolved;
     }
 
     function getMatchWinnerId(match) {
@@ -6257,6 +6423,21 @@ ${xmlWorksheets}
               const completed = isGroupCompleted(g);
               const groupMatchesCount = tournamentData.matches.filter(m => m.stage === 'GROUP' && m.group === g && m.status === 'FINISHED').length;
               const tiebreakRows = rows.filter(r => r.team && (r.needsPenalties || r.penScore !== null));
+              const tiedCriteriaSummary = [];
+              const seenPtsTies = new Set();
+              rows.filter(r => r.team && r.tiedPointsWithOthers).forEach(r => {
+                if (!seenPtsTies.has(r.pts)) {
+                  seenPtsTies.add(r.pts);
+                  const groupTied = rows.filter(x => x.team && x.pts === r.pts);
+                  const criteriaList = [...new Set(groupTied.map(x => x.tiebreakReason).filter(Boolean))];
+                  tiedCriteriaSummary.push({
+                    pts: r.pts,
+                    teams: groupTied.map(x => x.team.name).join(', '),
+                    criteria: criteriaList.length > 0 ? criteriaList.join(' → ') : 'Evaluando criterio'
+                  });
+                }
+              });
+
               return `
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
                   <div class="bg-[#0F172A] text-white px-4 py-3 flex items-center justify-between gap-2 border-b-2 border-[#009EE3]">
@@ -6290,12 +6471,12 @@ ${xmlWorksheets}
                           <th class="py-2.5 px-1.5 text-center">PG</th>
                           <th class="py-2.5 px-1.5 text-center">PE</th>
                           <th class="py-2.5 px-1.5 text-center">PP</th>
-                          <th class="py-2.5 px-1.5 text-center hidden sm:table-cell">GF</th>
-                          <th class="py-2.5 px-1.5 text-center hidden sm:table-cell">GC</th>
-                          <th class="py-2.5 px-1.5 text-center">DIF</th>
+                          <th class="py-2.5 px-1.5 text-center" title="Goles a Favor">GF</th>
+                          <th class="py-2.5 px-1.5 text-center" title="Goles en Contra">GC</th>
+                          <th class="py-2.5 px-1.5 text-center" title="Diferencia de Gol">DIF</th>
                           <th class="py-2.5 px-1.5 text-center" title="Tarjetas Amarillas (Jugadores + Equipo)">🟨</th>
                           <th class="py-2.5 px-1.5 text-center" title="Tarjetas Rojas (Jugadores + Equipo)">🟥</th>
-                          <th class="py-2.5 pl-1.5 pr-3 text-center hidden md:table-cell" title="Socios activos en la lista del equipo">Soc.</th>
+                          <th class="py-2.5 pl-1.5 pr-3 text-center" title="Socios activos en la lista del equipo">Soc.</th>
                         </tr>
                       </thead>
                       <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
@@ -6324,7 +6505,7 @@ ${xmlWorksheets}
                               : 'bg-slate-100 text-slate-600';
 
                           const cardTooltip = r.team
-                            ? `Amarillas: ${r.yellow} (${r.playerYellow} jug. / ${r.teamYellow} equipo) • Rojas: ${r.red} (${r.playerRed} jug. / ${r.teamRed} equipo)`
+                            ? `GF: ${r.gf} • GC: ${r.gc} • Amarillas: ${r.yellow} (${r.playerYellow} jug. / ${r.teamYellow} equipo) • Rojas: ${r.red} (${r.playerRed} jug. / ${r.teamRed} equipo)`
                             : '';
 
                           return `
@@ -6342,11 +6523,11 @@ ${xmlWorksheets}
                                       ${escapeHtml(r.team ? r.team.name : `Equipo ${r.slot}`)}
                                     </span>
                                     ${r.tiebreakReason ? `
-                                      <span class="inline-block text-[10px] font-bold text-[#0077B6]">
-                                        Desempate: ${escapeHtml(r.tiebreakReason)}
+                                      <span class="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded bg-sky-100/90 text-[#0077B6] text-[10px] font-bold">
+                                        ⚖️ ${escapeHtml(r.tiebreakReason)}
                                       </span>
                                     ` : (r.needsPenalties ? `
-                                      <span class="inline-block text-[10px] font-bold text-amber-700">
+                                      <span class="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
                                         ⚠️ Define por penales
                                       </span>
                                     ` : '')}
@@ -6358,8 +6539,8 @@ ${xmlWorksheets}
                               <td class="py-2.5 px-1.5 text-center text-slate-600">${r.pg}</td>
                               <td class="py-2.5 px-1.5 text-center text-slate-600">${r.pe}</td>
                               <td class="py-2.5 px-1.5 text-center text-slate-600">${r.pp}</td>
-                              <td class="py-2.5 px-1.5 text-center text-slate-500 hidden sm:table-cell">${r.gf}</td>
-                              <td class="py-2.5 px-1.5 text-center text-slate-500 hidden sm:table-cell">${r.gc}</td>
+                              <td class="py-2.5 px-1.5 text-center font-semibold text-slate-700">${r.gf}</td>
+                              <td class="py-2.5 px-1.5 text-center font-semibold text-slate-700">${r.gc}</td>
                               <td class="py-2.5 px-1.5 text-center font-bold ${
                                 r.dif > 0 ? 'text-emerald-600' : r.dif < 0 ? 'text-red-500' : 'text-slate-500'
                               }">
@@ -6371,7 +6552,7 @@ ${xmlWorksheets}
                               <td class="py-2.5 px-1.5 text-center text-xs font-bold text-red-600">
                                 ${r.red}${r.teamRed > 0 ? `<span class="block text-[9px] leading-none text-red-500">(${r.teamRed} eq)</span>` : ''}
                               </td>
-                              <td class="py-2.5 pl-1.5 pr-3 text-center text-xs font-semibold text-slate-600 hidden md:table-cell">
+                              <td class="py-2.5 pl-1.5 pr-3 text-center text-xs font-semibold text-slate-600">
                                 ${r.team ? r.activeMembers : '-'}
                               </td>
                             </tr>
@@ -6380,6 +6561,18 @@ ${xmlWorksheets}
                       </tbody>
                     </table>
                   </div>
+
+                  ${tiedCriteriaSummary.length > 0 ? `
+                    <div class="px-4 py-2.5 bg-sky-50/70 border-t border-slate-200 space-y-1 text-[11px] text-slate-700">
+                      ${tiedCriteriaSummary.map(tc => `
+                        <div class="flex flex-wrap items-center gap-1">
+                          <span class="font-extrabold text-[#0077B6]">⚖️ Empate en ${tc.pts} pts:</span>
+                          <span>${escapeHtml(tc.teams)}</span>
+                          <span class="text-slate-500">• Criterio aplicado: <strong class="text-slate-800">${escapeHtml(tc.criteria)}</strong></span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : ''}
 
                   ${uiState.adminUnlocked && tiebreakRows.length > 0 ? `
                     <div class="px-4 py-3 bg-amber-50 border-t border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -6407,8 +6600,8 @@ ${xmlWorksheets}
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-2">
-            <span><strong>Criterios de desempate en grupos:</strong> 1° Diferencia de gol • 2° Goles a favor • 3° Enfrentamiento directo • 4° Fair Play (menor cant. de tarjetas) • 5° Mayor cant. de socios activos • 6° Penales.</span>
-            <span class="text-slate-400"><strong>(eq)</strong> = tarjetas cargadas a nombre del equipo</span>
+            <span><strong>Orden de desempate en fase de grupos:</strong> 1° Mayor diferencia de gol (DIF) • 2° Mayor cantidad de goles a favor (GF) • 3° Enfrentamiento directo • 4° Fair Play (menor cant. de tarjetas) • 5° Mayor cant. de socios activos • 6° Penales.</span>
+            <span class="text-slate-400"><strong>(eq)</strong> = tarjetas a nombre del equipo</span>
           </div>
 
           ${fmt.repechage ? `
@@ -6442,7 +6635,9 @@ ${xmlWorksheets}
                           <th class="py-2.5 px-1.5 text-center">PG</th>
                           <th class="py-2.5 px-1.5 text-center">PE</th>
                           <th class="py-2.5 px-1.5 text-center">PP</th>
-                          <th class="py-2.5 px-2 text-center">DIF</th>
+                          <th class="py-2.5 px-1.5 text-center" title="Goles a Favor">GF</th>
+                          <th class="py-2.5 px-1.5 text-center" title="Goles en Contra">GC</th>
+                          <th class="py-2.5 px-2 text-center" title="Diferencia de Gol">DIF</th>
                           <th class="py-2.5 px-1.5 text-center">🟨</th>
                           <th class="py-2.5 px-1.5 text-center">🟥</th>
                           <th class="py-2.5 pl-2 pr-4 text-right">Estado</th>
@@ -6468,7 +6663,14 @@ ${xmlWorksheets}
                               <td class="py-3 px-2">
                                 <div class="flex items-center gap-2.5 min-w-0">
                                   ${renderTeamCrest(r.team, 28)}
-                                  <span class="font-bold text-slate-900 truncate">${escapeHtml(r.team.name)}</span>
+                                  <div class="min-w-0">
+                                    <span class="font-bold text-slate-900 block truncate">${escapeHtml(r.team.name)}</span>
+                                    ${r.repechageTiebreak ? `
+                                      <span class="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded bg-sky-100/90 text-[#0077B6] text-[10px] font-bold">
+                                        ⚖️ ${escapeHtml(r.repechageTiebreak)}
+                                      </span>
+                                    ` : ''}
+                                  </div>
                                 </div>
                               </td>
                               <td class="py-3 px-2 text-center font-extrabold text-slate-900">${r.pts}</td>
@@ -6476,6 +6678,8 @@ ${xmlWorksheets}
                               <td class="py-3 px-1.5 text-center text-slate-600">${r.pg}</td>
                               <td class="py-3 px-1.5 text-center text-slate-600">${r.pe}</td>
                               <td class="py-3 px-1.5 text-center text-slate-600">${r.pp}</td>
+                              <td class="py-3 px-1.5 text-center font-semibold text-slate-700">${r.gf}</td>
+                              <td class="py-3 px-1.5 text-center font-semibold text-slate-700">${r.gc}</td>
                               <td class="py-3 px-2 text-center font-bold ${
                                 r.dif > 0 ? 'text-emerald-600' : r.dif < 0 ? 'text-red-500' : 'text-slate-500'
                               }">
